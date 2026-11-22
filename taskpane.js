@@ -10,6 +10,10 @@
   const checkButton = $("checkButton");
   const applyButton = $("applyButton");
   const clearButton = $("clearButton");
+  const resetButton = $("resetButton");
+  const resetConfirmation = $("resetConfirmation");
+  const confirmResetButton = $("confirmResetButton");
+  const cancelResetButton = $("cancelResetButton");
   const addFieldButton = $("addFieldButton");
   const addDetectedButton = $("addDetectedButton");
   const resultsText = $("resultsText");
@@ -41,6 +45,9 @@
   let officeReady = false;
   let wordAvailable = false;
   let detectedTokens = [];
+  // Copia temporal del cuerpo del documento antes de la primera aplicación.
+  // Se mantiene solo en memoria para no guardar contenido del cliente en el almacenamiento local.
+  let documentBackupOoxml = null;
   let nextId = 1;
   let customFields = loadCustomFields();
 
@@ -231,6 +238,21 @@
     });
   }
 
+  async function captureDocumentSnapshot() {
+    return Word.run(async (context) => {
+      const snapshot = context.document.body.getOoxml();
+      await context.sync();
+      return snapshot.value;
+    });
+  }
+
+  async function restoreDocumentSnapshot(ooxml) {
+    return Word.run(async (context) => {
+      context.document.body.insertOoxml(ooxml, Word.InsertLocation.replace);
+      await context.sync();
+    });
+  }
+
   async function replaceToken(token, value) {
     return Word.run(async (context) => {
       const matches = context.document.body.search(token, { matchCase: true, matchWildcards: false });
@@ -313,10 +335,17 @@
     applyButton.disabled = true;
     checkButton.disabled = true;
     let total = 0;
+    let capturedSnapshotThisRun = false;
     const applied = [];
     const missing = [];
 
     try {
+      // La primera aplicación conserva una copia exacta del cuerpo antes de reemplazar etiquetas.
+      if (!documentBackupOoxml) {
+        documentBackupOoxml = await captureDocumentSnapshot();
+        capturedSnapshotThisRun = true;
+      }
+
       for (const field of filledFields) {
         const count = await replaceToken(field.token, field.getValue());
         total += count;
@@ -330,10 +359,18 @@
       if (missing.length) message += " No encontrados: " + missing.join(", ") + ".";
       if (skipped.length) message += " Campos vacíos omitidos: " + skipped.join(", ") + ".";
 
+      if (total > 0) {
+        resetButton.disabled = false;
+        message += " Puedes recuperar el documento anterior con “Restablecer documento” mientras mantengas abierto este panel.";
+      } else if (capturedSnapshotThisRun) {
+        documentBackupOoxml = null;
+      }
       setNotice(message, total > 0 ? "success" : "warning");
       const counts = await inspectDocument();
       showCounts(counts);
     } catch (error) {
+      if (total > 0) resetButton.disabled = false;
+      else if (capturedSnapshotThisRun) documentBackupOoxml = null;
       setNotice(error.message || "Ocurrió un error al reemplazar los marcadores.", "error");
     } finally {
       applyButton.disabled = !wordAvailable;
@@ -346,6 +383,48 @@
     customFields.forEach((field) => { field.value = ""; });
     customFieldsContainer.querySelectorAll(".custom-value").forEach((input) => { input.value = ""; });
     setNotice("Valores del formulario limpiados. Se conservó la configuración de tus etiquetas y el documento no se modificó.", "success");
+  });
+
+  resetButton.addEventListener("click", () => {
+    if (!documentBackupOoxml) {
+      setNotice("No hay una copia temporal disponible. Aplica primero las etiquetas y mantén abierto este panel.", "warning");
+      resetButton.disabled = true;
+      return;
+    }
+    resetConfirmation.hidden = false;
+    setNotice("Confirma si deseas recuperar el documento anterior a la aplicación de las etiquetas.", "warning");
+  });
+
+  cancelResetButton.addEventListener("click", () => {
+    resetConfirmation.hidden = true;
+    setNotice("Reinicio cancelado. El documento no se modificó.", "success");
+  });
+
+  confirmResetButton.addEventListener("click", async () => {
+    if (!documentBackupOoxml) {
+      resetConfirmation.hidden = true;
+      resetButton.disabled = true;
+      setNotice("La copia temporal ya no está disponible. Aplica nuevamente las etiquetas para crear otra copia.", "warning");
+      return;
+    }
+
+    confirmResetButton.disabled = true;
+    cancelResetButton.disabled = true;
+    resetButton.disabled = true;
+    try {
+      await restoreDocumentSnapshot(documentBackupOoxml);
+      documentBackupOoxml = null;
+      resetConfirmation.hidden = true;
+      const counts = await inspectDocument();
+      showCounts(counts);
+      setNotice("Documento restablecido. Se recuperó el contenido y el formato guardados antes de aplicar las etiquetas.", "success");
+    } catch (error) {
+      resetButton.disabled = false;
+      setNotice(error.message || "No fue posible restablecer el documento. La copia temporal se conservó para que puedas intentarlo nuevamente.", "error");
+    } finally {
+      confirmResetButton.disabled = false;
+      cancelResetButton.disabled = false;
+    }
   });
 
   function initialize() {

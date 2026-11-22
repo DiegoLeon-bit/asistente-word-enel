@@ -1,4 +1,4 @@
-# Asistente Enel para Word — versión 0.2
+# Asistente Enel para Word — versión 0.3
 
 Complemento de prueba (Office Add-in) para Word en la web. Permite completar los cuatro campos básicos y administrar campos adicionales desde el propio panel.
 
@@ -9,6 +9,9 @@ Complemento de prueba (Office Add-in) para Word en la web. Permite completar los
 - Botón **Crear campos para etiquetas nuevas**, que aparece después de revisar el documento y permite crear automáticamente un campo por cada etiqueta detectada que aún no esté configurada.
 - Configuración de etiquetas personalizadas guardada localmente en el navegador. Los valores que escribas para cada caso no se guardan al cerrar el panel.
 - Los campos vacíos se omiten y no borran sus marcadores.
+- Botón **Restablecer documento**: después de aplicar los campos, permite recuperar el cuerpo del documento tal como estaba antes de la primera aplicación, conservando el formato mediante OOXML.
+- El reinicio pide confirmación y advierte que se perderán las ediciones hechas en el cuerpo del documento después de aplicar los campos.
+- La copia de reinicio se mantiene solo en memoria mientras el panel permanece abierto; al cerrar o recargar el panel se elimina para no almacenar contenido del cliente en el navegador.
 
 ## Actualizar la versión que ya está publicada en GitHub Pages
 
@@ -20,7 +23,7 @@ Complemento de prueba (Office Add-in) para Word en la web. Permite completar los
 6. Pulsa **Commit changes**.
 7. Cuando GitHub Pages termine de publicar, cierra el panel Asistente Enel en Word y vuelve a abrirlo. Si ves la versión anterior, actualiza la página de Word o cierra y vuelve a abrir el documento.
 
-No necesitas volver a cargar el manifiesto en Word si conservas la misma dirección de GitHub Pages.
+No necesitas volver a cargar el manifiesto en Word si conservas la misma dirección de GitHub Pages. La nueva función se publica actualizando los archivos alojados en GitHub Pages.
 
 ## Cómo crear campos desde el mismo panel
 
@@ -44,6 +47,9 @@ Las etiquetas personalizadas deben usar el formato `{{NOMBRE_CAMPO}}`, con letra
 - El contenido del documento y los valores escritos en el formulario no se envían a un servidor mediante este código.
 - Los nombres y las etiquetas de los campos personalizados se guardan en el almacenamiento local del navegador/WebView de Word. Esa configuración no se sincroniza automáticamente con otros computadores o perfiles.
 - Los valores de los casos no se guardan en el almacenamiento local.
+- La copia temporal usada por **Restablecer documento** se conserva únicamente en la memoria del panel abierto. Cerrar o recargar el panel elimina esa copia.
+- Al restablecer, se sustituye todo el cuerpo principal del documento por la copia previa a la primera aplicación. Por eso, las ediciones realizadas después de aplicar los campos en ese cuerpo se perderán. Encabezados y pies de página no son modificados por la operación actual de reemplazo.
+- La restauración utiliza `Body.insertOoxml`; Office.js no admite insertar OOXML que incluya contenido vinculado o externo, por lo que ciertos documentos con ese tipo de contenido podrían no permitir el restablecimiento.
 - La revisión busca marcadores en el texto principal del documento. Encabezados, pies de página, cuadros de texto y otros elementos no están incluidos en esta versión de prueba.
 - No necesita Node.js, npm ni un servidor backend.
 - Usa Office.js desde el CDN oficial de Microsoft y requiere conexión a Internet para cargar el complemento.
