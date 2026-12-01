@@ -1,4 +1,4 @@
-/* Asistente Enel para Word - versión 0.2.
+/* Asistente Enel para Word - versión 0.4.
    Los valores del caso se procesan en el complemento y se insertan en el documento.
    Las definiciones de campos personalizados se guardan localmente; los valores no se persisten. */
 
@@ -9,11 +9,7 @@
   const officeNotice = $("officeNotice");
   const checkButton = $("checkButton");
   const applyButton = $("applyButton");
-  const clearButton = $("clearButton");
   const resetButton = $("resetButton");
-  const resetConfirmation = $("resetConfirmation");
-  const confirmResetButton = $("confirmResetButton");
-  const cancelResetButton = $("cancelResetButton");
   const addFieldButton = $("addFieldButton");
   const addDetectedButton = $("addDetectedButton");
   const resultsText = $("resultsText");
@@ -25,8 +21,7 @@
   const builtInFields = [
     { token: "{{NOMBRE_CLIENTE}}", input: "clientName", label: "Nombre del cliente" },
     { token: "{{NUMERO_CASO}}", input: "caseNumber", label: "Número de caso" },
-    { token: "{{SUMINISTRO}}", input: "supplyNumber", label: "Número de suministro" },
-    { token: "{{RESPUESTA_DE_FONDO}}", input: "finalResponse", label: "Respuesta de fondo" }
+    { token: "{{SUMINISTRO}}", input: "supplyNumber", label: "Número de suministro" }
   ];
 
   const suggestedLabels = {
@@ -37,7 +32,6 @@
     META_CONSUMO: "Meta de consumo",
     CONSUMO_REGISTRADO: "Consumo registrado",
     ANALISIS_CASO: "Análisis del caso",
-    RESPUESTA_FONDO: "Respuesta de fondo",
     OBSERVACIONES_INTERNAS: "Observaciones internas",
     REMISION_RESPUESTA: "Remisión de respuesta"
   };
@@ -65,6 +59,11 @@
       if (!Array.isArray(parsed)) return [];
       return parsed
         .filter((item) => item && typeof item.token === "string" && typeof item.label === "string")
+        .filter((item) => {
+          const token = item.token.trim().toUpperCase();
+          const label = item.label.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+          return token !== "{{RESPUESTA_FONDO}}" && token !== "{{RESPUESTA_DE_FONDO}}" && label !== "respuesta de fondo";
+        })
         .map((item) => ({ id: String(item.id || makeId()), token: item.token, label: item.label, value: "" }));
     } catch (_) {
       return [];
@@ -143,8 +142,9 @@
 
       const valueCaption = document.createElement("label");
       valueCaption.textContent = "Contenido para insertar";
-      const valueInput = document.createElement("textarea");
-      valueInput.rows = 3;
+      const valueInput = document.createElement("input");
+      valueInput.type = "text";
+      valueInput.autocomplete = "off";
       valueInput.className = "custom-value";
       valueInput.dataset.fieldId = field.id;
       valueInput.placeholder = "Escribe o pega aquí el contenido…";
@@ -360,8 +360,7 @@
       if (skipped.length) message += " Campos vacíos omitidos: " + skipped.join(", ") + ".";
 
       if (total > 0) {
-        resetButton.disabled = false;
-        message += " Puedes recuperar el documento anterior con “Restablecer documento” mientras mantengas abierto este panel.";
+        message += " Puedes recuperar el documento anterior y limpiar el formulario con “Reiniciar documento” mientras mantengas abierto este panel.";
       } else if (capturedSnapshotThisRun) {
         documentBackupOoxml = null;
       }
@@ -369,8 +368,7 @@
       const counts = await inspectDocument();
       showCounts(counts);
     } catch (error) {
-      if (total > 0) resetButton.disabled = false;
-      else if (capturedSnapshotThisRun) documentBackupOoxml = null;
+      if (total === 0 && capturedSnapshotThisRun) documentBackupOoxml = null;
       setNotice(error.message || "Ocurrió un error al reemplazar los marcadores.", "error");
     } finally {
       applyButton.disabled = !wordAvailable;
@@ -378,56 +376,45 @@
     }
   });
 
-  clearButton.addEventListener("click", () => {
-    for (const field of builtInFields) $(field.input).value = "";
+  function clearFormValues() {
+    for (const field of builtInFields) {
+      const input = $(field.input);
+      if (input) input.value = "";
+    }
     customFields.forEach((field) => { field.value = ""; });
     customFieldsContainer.querySelectorAll(".custom-value").forEach((input) => { input.value = ""; });
-    setNotice("Valores del formulario limpiados. Se conservó la configuración de tus etiquetas y el documento no se modificó.", "success");
-  });
+  }
 
-  resetButton.addEventListener("click", () => {
-    if (!documentBackupOoxml) {
-      setNotice("No hay una copia temporal disponible. Aplica primero las etiquetas y mantén abierto este panel.", "warning");
-      resetButton.disabled = true;
-      return;
-    }
-    resetConfirmation.hidden = false;
-    setNotice("Confirma si deseas recuperar el documento anterior a la aplicación de las etiquetas.", "warning");
-  });
+  resetButton.addEventListener("click", async () => {
+    if (resetButton.disabled) return;
 
-  cancelResetButton.addEventListener("click", () => {
-    resetConfirmation.hidden = true;
-    setNotice("Reinicio cancelado. El documento no se modificó.", "success");
-  });
-
-  confirmResetButton.addEventListener("click", async () => {
-    if (!documentBackupOoxml) {
-      resetConfirmation.hidden = true;
-      resetButton.disabled = true;
-      setNotice("La copia temporal ya no está disponible. Aplica nuevamente las etiquetas para crear otra copia.", "warning");
-      return;
-    }
-
-    confirmResetButton.disabled = true;
-    cancelResetButton.disabled = true;
     resetButton.disabled = true;
+    applyButton.disabled = true;
+    checkButton.disabled = true;
+
     try {
-      await restoreDocumentSnapshot(documentBackupOoxml);
-      documentBackupOoxml = null;
-      resetConfirmation.hidden = true;
-      const counts = await inspectDocument();
-      showCounts(counts);
-      setNotice("Documento restablecido. Se recuperó el contenido y el formato guardados antes de aplicar las etiquetas.", "success");
+      if (documentBackupOoxml) {
+        await restoreDocumentSnapshot(documentBackupOoxml);
+        documentBackupOoxml = null;
+        clearFormValues();
+        const counts = await inspectDocument();
+        showCounts(counts);
+        setNotice("Documento restablecido y valores del formulario borrados.", "success");
+      } else {
+        clearFormValues();
+        setNotice("Se borraron los valores del formulario. No había una copia pendiente para restaurar el documento.", "success");
+      }
     } catch (error) {
-      resetButton.disabled = false;
-      setNotice(error.message || "No fue posible restablecer el documento. La copia temporal se conservó para que puedas intentarlo nuevamente.", "error");
+      setNotice(error.message || "No fue posible restablecer el documento. Los valores del formulario se conservaron para que puedas intentarlo nuevamente.", "error");
     } finally {
-      confirmResetButton.disabled = false;
-      cancelResetButton.disabled = false;
+      resetButton.disabled = !wordAvailable;
+      applyButton.disabled = !wordAvailable;
+      checkButton.disabled = !wordAvailable;
     }
   });
 
   function initialize() {
+    saveCustomFields();
     renderCustomFields();
     if (typeof Office === "undefined" || !Office.onReady) {
       setNotice("La biblioteca de Office no se ha cargado. Abre este panel desde Word y verifica la conexión.", "warning");
@@ -441,6 +428,7 @@
         setNotice("Conectado a Word. Revisa las etiquetas del documento para crear campos personalizados automáticamente.", "success");
         checkButton.disabled = false;
         applyButton.disabled = false;
+        resetButton.disabled = false;
       } else {
         setNotice("El panel cargó, pero no detecta un documento de Word. Ábrelo desde Word para probar los reemplazos.", "warning");
       }
