@@ -1,4 +1,4 @@
-# Asistente Enel para Word — versión 0.4
+# Asistente Enel para Word — versión 0.5
 
 Complemento de prueba (Office Add-in) para Word en la web. Permite completar los tres campos básicos y administrar campos adicionales desde el propio panel.
 
@@ -9,9 +9,10 @@ Complemento de prueba (Office Add-in) para Word en la web. Permite completar los
 - Botón **Crear campos para etiquetas nuevas**, que aparece después de revisar el documento y permite crear automáticamente un campo por cada etiqueta detectada que aún no esté configurada.
 - Configuración de etiquetas personalizadas guardada localmente en el navegador. Los valores que escribas para cada caso no se guardan al cerrar el panel.
 - Los campos vacíos se omiten y no borran sus marcadores.
-- Un único botón **Reiniciar documento** restaura el cuerpo del documento al estado anterior a la aplicación de las etiquetas y borra los valores del formulario. Se ejecuta directamente, sin pedir confirmación.
+- El botón **Limpiar formulario**, ubicado arriba junto a “Datos del caso”, borra los valores de los campos preestablecidos y personalizados sin modificar el documento ni eliminar las etiquetas configuradas.
+- El botón **Reiniciar documento**, ubicado en las acciones inferiores, restaura el cuerpo del documento al estado anterior a la aplicación de las etiquetas y también borra los valores del formulario. Se ejecuta directamente, sin pedir confirmación.
 - Todos los campos del formulario son de una sola línea. Se eliminó el campo **Respuesta de fondo**.
-- El reinicio advierte visualmente que se perderán las ediciones manuales hechas en el cuerpo después de aplicar las etiquetas.
+- El panel muestra una advertencia de que al reiniciar el documento se perderán las ediciones manuales hechas en el cuerpo después de aplicar las etiquetas.
 - La copia de reinicio se mantiene solo en memoria mientras el panel permanece abierto; al cerrar o recargar el panel se elimina para no almacenar contenido del cliente en el navegador.
 
 ## Actualizar la versión que ya está publicada en GitHub Pages
@@ -33,13 +34,13 @@ No necesitas volver a cargar el manifiesto en Word si conservas la misma direcci
 2. En el panel pulsa **Revisar etiquetas**.
 3. Pulsa **Crear campos para etiquetas nuevas**.
 4. El panel agregará los campos detectados que aún no estén configurados.
-5. Escribe el contenido y pulsa **Aplicar al documento**.
+5. En la parte superior, junto a los campos preestablecidos, aparecerán los espacios de contenido identificados con el nombre exacto de cada etiqueta. Diligéncialos y pulsa **Aplicar al documento**.
 
 ### Método manual
 1. Pulsa **+ Agregar**.
 2. Escribe el nombre del campo, por ejemplo `Periodo facturado`.
 3. Escribe la etiqueta exacta, por ejemplo `{{PERIODO_FACTURADO}}`.
-4. Escribe el contenido y pulsa **Aplicar al documento**.
+4. En la parte superior, en “Datos del caso”, diligencia el campo identificado con la etiqueta que acabas de configurar. Después pulsa **Aplicar al documento**.
 
 Las etiquetas personalizadas deben usar el formato `{{NOMBRE_CAMPO}}`, con letras mayúsculas, números y guion bajo. El texto de la etiqueta debe coincidir exactamente con el que está en Word.
 
@@ -58,3 +59,11 @@ Las etiquetas personalizadas deben usar el formato `{{NOMBRE_CAMPO}}`, con letra
 ## Publicación inicial y manifiesto
 
 Para la primera publicación, sigue las instrucciones de la versión anterior del proyecto para configurar GitHub Pages y adaptar `manifest-template.xml` a tu usuario de GitHub. Esta versión no cambia la dirección del complemento.
+
+
+## Cambios de la versión 0.5
+
+- Los campos de contenido de etiquetas personalizadas están en la parte superior, junto a los datos preestablecidos, y cada entrada muestra el nombre de su etiqueta.
+- La sección “Etiquetas personalizadas” queda para crear, editar y eliminar el nombre y el marcador de cada campo.
+- Se agregó arriba el botón **Limpiar formulario**, que borra solamente los valores diligenciados.
+- Se conserva abajo **Reiniciar documento**, que restaura la copia temporal del documento y también limpia los valores del formulario.

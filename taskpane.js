@@ -1,4 +1,4 @@
-/* Asistente Enel para Word - versión 0.4.
+/* Asistente Enel para Word - versión 0.5.
    Los valores del caso se procesan en el complemento y se insertan en el documento.
    Las definiciones de campos personalizados se guardan localmente; los valores no se persisten. */
 
@@ -10,11 +10,13 @@
   const checkButton = $("checkButton");
   const applyButton = $("applyButton");
   const resetButton = $("resetButton");
+  const clearFormButton = $("clearFormButton");
   const addFieldButton = $("addFieldButton");
   const addDetectedButton = $("addDetectedButton");
   const resultsText = $("resultsText");
   const resultsList = $("resultsList");
   const customFieldsContainer = $("customFields");
+  const customValueFieldsContainer = $("customValueFields");
   const customEmpty = $("customEmpty");
   const STORAGE_KEY = "asistenteEnel.customFields.v2";
 
@@ -95,6 +97,42 @@
     saveCustomFields();
   }
 
+  function getCustomValueCaption(field, index) {
+    const identifier = (field.token || "").trim() || (field.label || "").trim() || ("Campo personalizado " + (index + 1));
+    return "Contenido para insertar · " + identifier;
+  }
+
+  function renderCustomValueFields() {
+    customValueFieldsContainer.replaceChildren();
+    if (customFields.length === 0) return;
+
+    const heading = document.createElement("p");
+    heading.className = "custom-values-heading";
+    heading.textContent = "Contenido para insertar de las etiquetas personalizadas";
+    customValueFieldsContainer.appendChild(heading);
+
+    customFields.forEach((field, index) => {
+      const fieldId = "customValue_" + field.id;
+      const caption = document.createElement("label");
+      caption.className = "custom-value-caption";
+      caption.id = "customValueLabel_" + field.id;
+      caption.htmlFor = fieldId;
+      caption.textContent = getCustomValueCaption(field, index);
+
+      const valueInput = document.createElement("input");
+      valueInput.type = "text";
+      valueInput.id = fieldId;
+      valueInput.autocomplete = "off";
+      valueInput.className = "custom-value";
+      valueInput.dataset.fieldId = field.id;
+      valueInput.placeholder = "Escribe o pega aquí el contenido…";
+      valueInput.value = field.value || "";
+      valueInput.addEventListener("input", () => { field.value = valueInput.value; });
+
+      customValueFieldsContainer.append(caption, valueInput);
+    });
+  }
+
   function renderCustomFields(focusId) {
     customFieldsContainer.replaceChildren();
     customEmpty.hidden = customFields.length > 0;
@@ -128,7 +166,13 @@
       labelInput.autocomplete = "off";
       labelInput.placeholder = "Ej. Periodo facturado";
       labelInput.value = field.label;
-      labelInput.addEventListener("input", () => updateCustomField(field.id, "label", labelInput.value));
+      labelInput.addEventListener("input", () => {
+        updateCustomField(field.id, "label", labelInput.value);
+        if (!field.token.trim()) {
+          const valueCaption = $("customValueLabel_" + field.id);
+          if (valueCaption) valueCaption.textContent = getCustomValueCaption(field, index);
+        }
+      });
 
       const tokenCaption = document.createElement("label");
       tokenCaption.textContent = "Etiqueta que escribiste en Word";
@@ -138,28 +182,23 @@
       tokenInput.spellcheck = false;
       tokenInput.placeholder = "Ej. {{PERIODO_FACTURADO}}";
       tokenInput.value = field.token;
-      tokenInput.addEventListener("input", () => updateCustomField(field.id, "token", tokenInput.value));
-
-      const valueCaption = document.createElement("label");
-      valueCaption.textContent = "Contenido para insertar";
-      const valueInput = document.createElement("input");
-      valueInput.type = "text";
-      valueInput.autocomplete = "off";
-      valueInput.className = "custom-value";
-      valueInput.dataset.fieldId = field.id;
-      valueInput.placeholder = "Escribe o pega aquí el contenido…";
-      valueInput.value = field.value || "";
-      valueInput.addEventListener("input", () => { field.value = valueInput.value; });
+      tokenInput.addEventListener("input", () => {
+        updateCustomField(field.id, "token", tokenInput.value);
+        const valueCaption = $("customValueLabel_" + field.id);
+        if (valueCaption) valueCaption.textContent = getCustomValueCaption(field, index);
+      });
 
       const hint = document.createElement("p");
       hint.className = "field-hint";
-      hint.textContent = "La etiqueta debe coincidir exactamente con el marcador del documento, por ejemplo {{PERIODO_FACTURADO}}.";
+      hint.textContent = "El contenido para esta etiqueta se diligencia arriba, junto con los datos del caso. La etiqueta debe coincidir exactamente con el marcador del documento.";
 
-      card.append(heading, labelCaption, labelInput, tokenCaption, tokenInput, valueCaption, valueInput, hint);
+      card.append(heading, labelCaption, labelInput, tokenCaption, tokenInput, hint);
       customFieldsContainer.appendChild(card);
 
       if (focusId === field.id) labelInput.focus();
     });
+
+    renderCustomValueFields();
   }
 
   function getConfiguredFields() {
@@ -313,7 +352,7 @@
     saveCustomFields();
     renderCustomFields();
     addDetectedButton.hidden = true;
-    setNotice(newTokens.length + (newTokens.length === 1 ? " campo creado" : " campos creados") + ". Ahora diligencia el contenido y pulsa “Aplicar al documento”.", "success");
+    setNotice(newTokens.length + (newTokens.length === 1 ? " campo creado" : " campos creados") + ". Diligencia el contenido en la parte superior y pulsa “Aplicar al documento”.", "success");
   });
 
   applyButton.addEventListener("click", async () => {
@@ -360,7 +399,7 @@
       if (skipped.length) message += " Campos vacíos omitidos: " + skipped.join(", ") + ".";
 
       if (total > 0) {
-        message += " Puedes recuperar el documento anterior y limpiar el formulario con “Reiniciar documento” mientras mantengas abierto este panel.";
+        message += " Puedes recuperar el documento anterior con “Reiniciar documento” mientras mantengas abierto este panel.";
       } else if (capturedSnapshotThisRun) {
         documentBackupOoxml = null;
       }
@@ -382,8 +421,13 @@
       if (input) input.value = "";
     }
     customFields.forEach((field) => { field.value = ""; });
-    customFieldsContainer.querySelectorAll(".custom-value").forEach((input) => { input.value = ""; });
+    customValueFieldsContainer.querySelectorAll(".custom-value").forEach((input) => { input.value = ""; });
   }
+
+  clearFormButton.addEventListener("click", () => {
+    clearFormValues();
+    setNotice("Se borraron los valores del formulario. El documento y las etiquetas configuradas no se modificaron.", "success");
+  });
 
   resetButton.addEventListener("click", async () => {
     if (resetButton.disabled) return;

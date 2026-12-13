@@ -68,3 +68,11 @@ footer p { margin: 5px 0; }
 .button-reset { width: 100%; margin-top: 8px; border-color: #c68c8c; background: #fff; color: #8c2d2d; }
 .button-reset:hover:not(:disabled) { background: #fff4f4; }
 .reset-help { margin: 7px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+
+/* Versión 0.5: valores personalizados junto a los campos preestablecidos. */
+.button-clear-form { flex: 0 0 auto; min-height: 34px; padding: 7px 10px; border-color: #b8c6d3; background: #fff; color: var(--blue-dark); font-size: 12px; }
+.button-clear-form:hover { background: #f2f7fb; }
+.custom-value-fields { margin-top: 18px; padding-top: 13px; border-top: 1px solid var(--line); }
+.custom-values-heading { margin: 0 0 8px; color: var(--muted); font-size: 12px; font-weight: 700; line-height: 1.4; }
+.custom-value-caption { margin-top: 11px; font-family: Consolas, "Courier New", monospace; color: #33485d; overflow-wrap: anywhere; }
+.custom-field-card .field-hint { margin-bottom: 0; }

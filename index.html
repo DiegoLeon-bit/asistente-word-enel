@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="X-UA-Compatible" content="IE=Edge">
   <title>Asistente Enel para Word</title>
-  <link rel="stylesheet" href="taskpane.css?v=0.4">
+  <link rel="stylesheet" href="taskpane.css?v=0.5">
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
-  <script defer src="taskpane.js?v=0.4"></script>
+  <script defer src="taskpane.js?v=0.5"></script>
 </head>
 <body>
   <main class="app-shell">
@@ -27,7 +27,7 @@
     <section class="form-section" aria-labelledby="dataHeading">
       <div class="section-heading">
         <h2 id="dataHeading">Datos del caso</h2>
-        <span class="tag">Versión 0.4</span>
+        <button id="clearFormButton" class="button button-clear-form" type="button">Limpiar formulario</button>
       </div>
 
       <label for="clientName">Nombre del cliente</label>
@@ -39,6 +39,7 @@
       <label for="supplyNumber">Número de suministro</label>
       <input id="supplyNumber" type="text" autocomplete="off" placeholder="Número de suministro">
 
+      <div id="customValueFields" class="custom-value-fields" aria-live="polite"></div>
     </section>
 
     <section class="custom-section" aria-labelledby="customHeading">
@@ -72,7 +73,7 @@
 
     <footer>
       <p>Los datos del caso se procesan en el complemento y se insertan en el documento abierto. No se envían a un servidor. La configuración de campos personalizados se guarda localmente en este navegador.</p>
-      <p class="footer-version">Asistente Enel · Versión 0.4</p>
+      <p class="footer-version">Asistente Enel · Versión 0.5</p>
     </footer>
   </main>
 </body>
