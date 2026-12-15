@@ -76,3 +76,39 @@ footer p { margin: 5px 0; }
 .custom-values-heading { margin: 0 0 8px; color: var(--muted); font-size: 12px; font-weight: 700; line-height: 1.4; }
 .custom-value-caption { margin-top: 11px; font-family: Consolas, "Courier New", monospace; color: #33485d; overflow-wrap: anywhere; }
 .custom-field-card .field-hint { margin-bottom: 0; }
+
+
+/* Versión 0.6: reordenamiento de etiquetas y navegación por coincidencias. */
+.custom-field-heading { align-items: center; }
+.custom-field-tools { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; }
+.drag-handle {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 29px; padding: 0; border: 1px solid #c8d2dc;
+  border-radius: 6px; background: #fff; color: #4f6274; font-size: 18px;
+  line-height: 1; cursor: grab; user-select: none; touch-action: none;
+}
+.drag-handle:active { cursor: grabbing; }
+.drag-handle:focus-visible, .order-button:focus-visible, .result-navigate-button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.order-button {
+  width: 29px; height: 29px; padding: 0; border: 1px solid #c8d2dc;
+  border-radius: 6px; background: #fff; color: #33485d; font: inherit;
+  font-size: 15px; cursor: pointer;
+}
+.order-button:disabled { opacity: .35; cursor: not-allowed; }
+.custom-field-card.drag-over { border-color: var(--blue); background: #f0f7fd; box-shadow: 0 0 0 2px rgba(23,105,170,.10); }
+.custom-field-card.dragging { opacity: .45; }
+.custom-value-caption { margin-top: 11px; font-family: Consolas, "Courier New", monospace; color: #33485d; overflow-wrap: anywhere; }
+.results-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; row-gap: 7px; }
+.result-topline { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.result-navigate-button {
+  grid-column: 1 / -1; justify-self: start; min-height: 30px; padding: 5px 9px;
+  border: 1px solid #b8c6d3; border-radius: 6px; background: #fff;
+  color: var(--blue-dark); font: inherit; font-size: 11px; font-weight: 650; cursor: pointer;
+}
+.result-navigate-button:hover:not(:disabled) { background: #f2f7fb; }
+.result-navigate-button:disabled { opacity: .55; cursor: wait; }
+.results-help { margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+@media (max-width: 360px) {
+  .custom-field-tools { gap: 3px; }
+  .drag-handle, .order-button { width: 26px; height: 27px; }
+}

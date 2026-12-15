@@ -1,4 +1,4 @@
-# Asistente Enel para Word — versión 0.5
+# Asistente Enel para Word — versión 0.6
 
 Complemento de prueba (Office Add-in) para Word en la web. Permite completar los tres campos básicos y administrar campos adicionales desde el propio panel.
 
@@ -10,7 +10,7 @@ Complemento de prueba (Office Add-in) para Word en la web. Permite completar los
 - Configuración de etiquetas personalizadas guardada localmente en el navegador. Los valores que escribas para cada caso no se guardan al cerrar el panel.
 - Los campos vacíos se omiten y no borran sus marcadores.
 - El botón **Limpiar formulario**, ubicado arriba junto a “Datos del caso”, borra los valores de los campos preestablecidos y personalizados sin modificar el documento ni eliminar las etiquetas configuradas.
-- El botón **Reiniciar documento**, ubicado en las acciones inferiores, restaura el cuerpo del documento al estado anterior a la aplicación de las etiquetas y también borra los valores del formulario. Se ejecuta directamente, sin pedir confirmación.
+- El botón **Reiniciar documento**, ubicado en la parte superior junto a las acciones, restaura el cuerpo del documento al estado anterior a la aplicación de las etiquetas y también borra los valores del formulario. Se ejecuta directamente, sin pedir confirmación.
 - Todos los campos del formulario son de una sola línea. Se eliminó el campo **Respuesta de fondo**.
 - El panel muestra una advertencia de que al reiniciar el documento se perderán las ediciones manuales hechas en el cuerpo después de aplicar las etiquetas.
 - La copia de reinicio se mantiene solo en memoria mientras el panel permanece abierto; al cerrar o recargar el panel se elimina para no almacenar contenido del cliente en el navegador.
@@ -61,9 +61,19 @@ Las etiquetas personalizadas deben usar el formato `{{NOMBRE_CAMPO}}`, con letra
 Para la primera publicación, sigue las instrucciones de la versión anterior del proyecto para configurar GitHub Pages y adaptar `manifest-template.xml` a tu usuario de GitHub. Esta versión no cambia la dirección del complemento.
 
 
-## Cambios de la versión 0.5
+## Cambios de la versión 0.6
 
 - Los campos de contenido de etiquetas personalizadas están en la parte superior, junto a los datos preestablecidos, y cada entrada muestra el nombre de su etiqueta.
 - La sección “Etiquetas personalizadas” queda para crear, editar y eliminar el nombre y el marcador de cada campo.
 - Se agregó arriba el botón **Limpiar formulario**, que borra solamente los valores diligenciados.
-- Se conserva abajo **Reiniciar documento**, que restaura la copia temporal del documento y también limpia los valores del formulario.
+- Se conserva **Reiniciar documento** en la parte superior, junto a las acciones del documento. Restaura la copia temporal y también limpia los valores del formulario.
+
+
+### Reordenar y recorrer etiquetas (versión 0.6)
+
+- En “Etiquetas personalizadas”, cada campo tiene un control de arrastre (⠿) para cambiar su posición. También se puede mover con las flechas arriba y abajo. El orden se conserva en la configuración local y se refleja en los campos de entrada de la parte superior.
+- Los valores personalizados de la parte superior muestran el marcador exacto (por ejemplo, `{{PERIODO_FACTURADO}}`) como identificación, sin repetir el subtítulo “Contenido para insertar”.
+- Los botones **Revisar etiquetas** y **Aplicar al documento** están ubicados en la parte superior del panel.
+- La revisión ordena los marcadores de mayor a menor número de coincidencias; en caso de empate, los ordena alfabéticamente.
+- Cada resultado ofrece **Ir a coincidencia 1 de N**. Al pulsarlo, Word selecciona y desplaza la vista hasta esa aparición. Cada nuevo clic avanza a la siguiente aparición de la misma etiqueta y vuelve a empezar al llegar a la última.
+- El desplazamiento es por el texto principal del documento; los encabezados, pies de página y cuadros de texto permanecen fuera de la revisión de esta versión.

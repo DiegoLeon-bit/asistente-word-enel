@@ -1,4 +1,4 @@
-/* Asistente Enel para Word - versión 0.5.
+/* Asistente Enel para Word - versión 0.6.
    Los valores del caso se procesan en el complemento y se insertan en el documento.
    Las definiciones de campos personalizados se guardan localmente; los valores no se persisten. */
 
@@ -41,6 +41,7 @@
   let officeReady = false;
   let wordAvailable = false;
   let detectedTokens = [];
+  let draggedFieldId = null;
   // Copia temporal del cuerpo del documento antes de la primera aplicación.
   // Se mantiene solo en memoria para no guardar contenido del cliente en el almacenamiento local.
   let documentBackupOoxml = null;
@@ -98,18 +99,13 @@
   }
 
   function getCustomValueCaption(field, index) {
-    const identifier = (field.token || "").trim() || (field.label || "").trim() || ("Campo personalizado " + (index + 1));
-    return "Contenido para insertar · " + identifier;
+    // Se identifica cada entrada con el marcador exacto; no se repite el subtítulo "Contenido para insertar".
+    return (field.token || "").trim() || (field.label || "").trim() || ("Campo personalizado " + (index + 1));
   }
 
   function renderCustomValueFields() {
     customValueFieldsContainer.replaceChildren();
     if (customFields.length === 0) return;
-
-    const heading = document.createElement("p");
-    heading.className = "custom-values-heading";
-    heading.textContent = "Contenido para insertar de las etiquetas personalizadas";
-    customValueFieldsContainer.appendChild(heading);
 
     customFields.forEach((field, index) => {
       const fieldId = "customValue_" + field.id;
@@ -133,6 +129,28 @@
     });
   }
 
+  function reorderCustomField(sourceId, targetId) {
+    draggedFieldId = null;
+    const sourceIndex = customFields.findIndex((field) => field.id === sourceId);
+    const targetIndex = customFields.findIndex((field) => field.id === targetId);
+    if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) return;
+
+    const [moved] = customFields.splice(sourceIndex, 1);
+    customFields.splice(targetIndex, 0, moved);
+    saveCustomFields();
+    renderCustomFields();
+  }
+
+  function moveCustomField(fieldId, direction) {
+    const index = customFields.findIndex((field) => field.id === fieldId);
+    const targetIndex = index + direction;
+    if (index < 0 || targetIndex < 0 || targetIndex >= customFields.length) return;
+    const [moved] = customFields.splice(index, 1);
+    customFields.splice(targetIndex, 0, moved);
+    saveCustomFields();
+    renderCustomFields();
+  }
+
   function renderCustomFields(focusId) {
     customFieldsContainer.replaceChildren();
     customEmpty.hidden = customFields.length > 0;
@@ -140,12 +158,62 @@
     customFields.forEach((field, index) => {
       const card = document.createElement("article");
       card.className = "custom-field-card";
+      card.dataset.fieldId = field.id;
 
       const heading = document.createElement("div");
       heading.className = "custom-field-heading";
 
       const title = document.createElement("strong");
       title.textContent = "Campo personalizado " + (index + 1);
+
+      const tools = document.createElement("div");
+      tools.className = "custom-field-tools";
+
+      const dragHandle = document.createElement("button");
+      dragHandle.className = "drag-handle";
+      dragHandle.type = "button";
+      dragHandle.draggable = true;
+      dragHandle.textContent = "⠿";
+      dragHandle.title = "Arrastra para cambiar el orden";
+      dragHandle.setAttribute("aria-label", "Arrastrar para reorganizar " + (field.label || field.token || "campo personalizado"));
+      dragHandle.addEventListener("dragstart", (event) => {
+        draggedFieldId = field.id;
+        card.classList.add("dragging");
+        if (event.dataTransfer) {
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("text/plain", field.id);
+        }
+      });
+      dragHandle.addEventListener("dragend", () => {
+        draggedFieldId = null;
+        customFieldsContainer.querySelectorAll(".custom-field-card").forEach((item) => {
+          item.classList.remove("dragging", "drag-over");
+        });
+      });
+      dragHandle.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+          event.preventDefault();
+          moveCustomField(field.id, event.key === "ArrowUp" ? -1 : 1);
+        }
+      });
+
+      const moveUpButton = document.createElement("button");
+      moveUpButton.className = "order-button";
+      moveUpButton.type = "button";
+      moveUpButton.textContent = "↑";
+      moveUpButton.title = "Mover hacia arriba";
+      moveUpButton.setAttribute("aria-label", "Mover " + (field.label || field.token || "campo") + " hacia arriba");
+      moveUpButton.disabled = index === 0;
+      moveUpButton.addEventListener("click", () => moveCustomField(field.id, -1));
+
+      const moveDownButton = document.createElement("button");
+      moveDownButton.className = "order-button";
+      moveDownButton.type = "button";
+      moveDownButton.textContent = "↓";
+      moveDownButton.title = "Mover hacia abajo";
+      moveDownButton.setAttribute("aria-label", "Mover " + (field.label || field.token || "campo") + " hacia abajo");
+      moveDownButton.disabled = index === customFields.length - 1;
+      moveDownButton.addEventListener("click", () => moveCustomField(field.id, 1));
 
       const removeButton = document.createElement("button");
       removeButton.className = "remove-field-button";
@@ -157,7 +225,9 @@
         saveCustomFields();
         renderCustomFields();
       });
-      heading.append(title, removeButton);
+
+      tools.append(dragHandle, moveUpButton, moveDownButton, removeButton);
+      heading.append(title, tools);
 
       const labelCaption = document.createElement("label");
       labelCaption.textContent = "Nombre del campo";
@@ -168,10 +238,8 @@
       labelInput.value = field.label;
       labelInput.addEventListener("input", () => {
         updateCustomField(field.id, "label", labelInput.value);
-        if (!field.token.trim()) {
-          const valueCaption = $("customValueLabel_" + field.id);
-          if (valueCaption) valueCaption.textContent = getCustomValueCaption(field, index);
-        }
+        const valueCaption = $("customValueLabel_" + field.id);
+        if (valueCaption && !field.token.trim()) valueCaption.textContent = getCustomValueCaption(field, index);
       });
 
       const tokenCaption = document.createElement("label");
@@ -190,7 +258,21 @@
 
       const hint = document.createElement("p");
       hint.className = "field-hint";
-      hint.textContent = "El contenido para esta etiqueta se diligencia arriba, junto con los datos del caso. La etiqueta debe coincidir exactamente con el marcador del documento.";
+      hint.textContent = "El valor se diligencia arriba, junto a los datos del caso. La etiqueta debe coincidir exactamente con el marcador del documento.";
+
+      card.addEventListener("dragover", (event) => {
+        if (!draggedFieldId || draggedFieldId === field.id) return;
+        event.preventDefault();
+        card.classList.add("drag-over");
+        if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+      });
+      card.addEventListener("dragleave", () => card.classList.remove("drag-over"));
+      card.addEventListener("drop", (event) => {
+        event.preventDefault();
+        card.classList.remove("drag-over");
+        const sourceId = (event.dataTransfer && event.dataTransfer.getData("text/plain")) || draggedFieldId;
+        if (sourceId) reorderCustomField(sourceId, field.id);
+      });
 
       card.append(heading, labelCaption, labelInput, tokenCaption, tokenInput, hint);
       customFieldsContainer.appendChild(card);
@@ -229,7 +311,9 @@
 
   function showCounts(counts) {
     resultsList.replaceChildren();
-    const entries = Object.entries(counts);
+    const entries = Object.entries(counts).sort((a, b) => {
+      return b[1] - a[1] || a[0].localeCompare(b[0]);
+    });
     if (entries.length === 0) {
       resultsText.textContent = "No se encontraron marcadores con el formato {{NOMBRE_CAMPO}} en el texto principal del documento.";
       addDetectedButton.hidden = true;
@@ -237,18 +321,43 @@
       return;
     }
 
-    resultsText.textContent = "Marcadores detectados en el documento:";
+    resultsText.textContent = "Marcadores ordenados de mayor a menor cantidad de coincidencias. Usa el botón de cada etiqueta para desplazarte por sus apariciones en Word.";
     detectedTokens = entries.map(([token]) => token);
 
     for (const [token, count] of entries) {
       const li = document.createElement("li");
+      const topLine = document.createElement("div");
+      topLine.className = "result-topline";
       const tokenSpan = document.createElement("span");
       const countSpan = document.createElement("span");
       tokenSpan.className = "result-token";
       tokenSpan.textContent = token;
       countSpan.className = "result-count";
       countSpan.textContent = count + (count === 1 ? " coincidencia" : " coincidencias");
-      li.append(tokenSpan, countSpan);
+      topLine.append(tokenSpan, countSpan);
+
+      const navigateButton = document.createElement("button");
+      navigateButton.type = "button";
+      navigateButton.className = "result-navigate-button";
+      let nextOccurrence = 0;
+      navigateButton.textContent = "Ir a coincidencia 1 de " + count;
+      navigateButton.addEventListener("click", async () => {
+        navigateButton.disabled = true;
+        try {
+          const result = await navigateToOccurrence(token, nextOccurrence);
+          if (result.total > 0) {
+            nextOccurrence = (result.index + 1) % result.total;
+            navigateButton.textContent = "Ir a coincidencia " + (nextOccurrence + 1) + " de " + result.total;
+            setNotice("Etiqueta " + token + ": coincidencia " + (result.index + 1) + " de " + result.total + ". Word se desplazó hasta esa aparición.", "success");
+          }
+        } catch (error) {
+          setNotice(error.message || "No fue posible desplazarse hasta esa etiqueta.", "error");
+        } finally {
+          navigateButton.disabled = false;
+        }
+      });
+
+      li.append(topLine, navigateButton);
       resultsList.appendChild(li);
     }
 
@@ -261,6 +370,21 @@
     addDetectedButton.textContent = unconfigured.length === 1
       ? "Crear campo para la etiqueta nueva"
       : "Crear campos para " + unconfigured.length + " etiquetas nuevas";
+  }
+
+  async function navigateToOccurrence(token, occurrenceIndex) {
+    if (!wordAvailable) throw new Error("Abre este complemento desde un documento de Word para navegar por sus etiquetas.");
+    return Word.run(async (context) => {
+      const matches = context.document.body.search(token, { matchCase: true, matchWildcards: false });
+      matches.load("items");
+      await context.sync();
+      const total = matches.items.length;
+      if (total === 0) throw new Error("La etiqueta " + token + " ya no aparece en el documento. Pulsa “Revisar etiquetas” para actualizar los resultados.");
+      const index = Math.max(0, Math.min(occurrenceIndex, total - 1));
+      matches.items[index].select();
+      await context.sync();
+      return { total, index };
+    });
   }
 
   async function inspectDocument() {
@@ -469,7 +593,7 @@
       officeReady = true;
       wordAvailable = !!(info && info.host === Office.HostType.Word && typeof Word !== "undefined");
       if (wordAvailable) {
-        setNotice("Conectado a Word. Revisa las etiquetas del documento para crear campos personalizados automáticamente.", "success");
+        setNotice("Conectado a Word. Puedes ordenar las etiquetas arrastrando el control ⠿ o usando las flechas.", "success");
         checkButton.disabled = false;
         applyButton.disabled = false;
         resetButton.disabled = false;
