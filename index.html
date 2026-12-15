@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="X-UA-Compatible" content="IE=Edge">
   <title>Asistente Enel para Word</title>
-  <link rel="stylesheet" href="taskpane.css?v=0.6">
+  <link rel="stylesheet" href="taskpane.css?v=0.7">
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
-  <script defer src="taskpane.js?v=0.6"></script>
+  <script defer src="taskpane.js?v=0.7"></script>
 </head>
 <body>
   <main class="app-shell">
@@ -61,19 +61,23 @@
       </div>
 
       <div id="customFields" class="custom-fields"></div>
-      <p id="customEmpty" class="custom-empty">Todavía no tienes campos personalizados. Puedes agregarlos aquí o crearlos a partir de las etiquetas que encuentre Word.</p>
+      <p id="customEmpty" class="custom-empty">Todavía no tienes campos personalizados. Puedes agregarlos aquí o usar el botón Agregar de cada etiqueta encontrada en Word.</p>
     </section>
 
     <section class="results-section" aria-labelledby="resultsHeading">
       <h2 id="resultsHeading">Etiquetas encontradas</h2>
       <p id="resultsText" class="results-empty">Pulsa “Revisar etiquetas” para buscar los marcadores en el documento abierto.</p>
       <ul id="resultsList" class="results-list"></ul>
-      <button id="addDetectedButton" class="button button-secondary detected-button" type="button" hidden>Crear campos para etiquetas nuevas</button>
+      <div id="blockedSection" class="blocked-section" hidden>
+        <h3>Etiquetas bloqueadas</h3>
+        <p class="blocked-help">Estas etiquetas se omiten en las revisiones. Puedes desbloquearlas cuando las necesites.</p>
+        <ul id="blockedTokensList" class="blocked-tokens-list"></ul>
+      </div>
     </section>
 
     <footer>
       <p>Los datos del caso se procesan en el complemento y se insertan en el documento abierto. No se envían a un servidor. La configuración de campos personalizados se guarda localmente en este navegador.</p>
-      <p class="footer-version">Asistente Enel · Versión 0.6</p>
+      <p class="footer-version">Asistente Enel · Versión 0.7</p>
     </footer>
   </main>
 </body>

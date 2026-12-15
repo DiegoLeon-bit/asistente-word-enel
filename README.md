@@ -1,4 +1,4 @@
-# Asistente Enel para Word — versión 0.6
+# Asistente Enel para Word — versión 0.7
 
 Complemento de prueba (Office Add-in) para Word en la web. Permite completar los tres campos básicos y administrar campos adicionales desde el propio panel.
 
@@ -6,7 +6,8 @@ Complemento de prueba (Office Add-in) para Word en la web. Permite completar los
 
 - Campos básicos: `{{NOMBRE_CLIENTE}}`, `{{NUMERO_CASO}}` y `{{SUMINISTRO}}`.
 - Botón **+ Agregar** para crear campos personalizados sin editar JavaScript.
-- Botón **Crear campos para etiquetas nuevas**, que aparece después de revisar el documento y permite crear automáticamente un campo por cada etiqueta detectada que aún no esté configurada.
+- Cada etiqueta encontrada tiene un botón **Agregar** para crear únicamente ese campo. Si ya está configurada, el botón indica **Agregada**.
+- Cada etiqueta encontrada tiene un botón **Bloquear** para excluirla de las revisiones posteriores.
 - Configuración de etiquetas personalizadas guardada localmente en el navegador. Los valores que escribas para cada caso no se guardan al cerrar el panel.
 - Los campos vacíos se omiten y no borran sus marcadores.
 - El botón **Limpiar formulario**, ubicado arriba junto a “Datos del caso”, borra los valores de los campos preestablecidos y personalizados sin modificar el documento ni eliminar las etiquetas configuradas.
@@ -32,9 +33,9 @@ No necesitas volver a cargar el manifiesto en Word si conservas la misma direcci
 ### Método automático
 1. En Word escribe la etiqueta, por ejemplo `{{PERIODO_FACTURADO}}`.
 2. En el panel pulsa **Revisar etiquetas**.
-3. Pulsa **Crear campos para etiquetas nuevas**.
-4. El panel agregará los campos detectados que aún no estén configurados.
-5. En la parte superior, junto a los campos preestablecidos, aparecerán los espacios de contenido identificados con el nombre exacto de cada etiqueta. Diligéncialos y pulsa **Aplicar al documento**.
+3. En la fila de cada etiqueta que quieras usar, pulsa **Agregar**.
+4. El complemento creará solamente ese campo y lo mostrará en la parte superior, junto a los campos preestablecidos.
+5. Diligencia su contenido y pulsa **Aplicar al documento**. Si una etiqueta no deseas que vuelva a aparecer en las revisiones, pulsa **Bloquear**.
 
 ### Método manual
 1. Pulsa **+ Agregar**.
@@ -77,3 +78,13 @@ Para la primera publicación, sigue las instrucciones de la versión anterior de
 - La revisión ordena los marcadores de mayor a menor número de coincidencias; en caso de empate, los ordena alfabéticamente.
 - Cada resultado ofrece **Ir a coincidencia 1 de N**. Al pulsarlo, Word selecciona y desplaza la vista hasta esa aparición. Cada nuevo clic avanza a la siguiente aparición de la misma etiqueta y vuelve a empezar al llegar a la última.
 - El desplazamiento es por el texto principal del documento; los encabezados, pies de página y cuadros de texto permanecen fuera de la revisión de esta versión.
+
+
+## Cambios de la versión 0.7
+
+- Se eliminó el aviso verde que informaba cuántos marcadores fueron reemplazados. Los errores y advertencias siguen apareciendo.
+- Cada etiqueta encontrada tiene su propio botón **Agregar**, que crea solo ese campo personalizado en el formulario. Si ya está configurada, el botón indica **Agregada** y queda deshabilitado.
+- Cada etiqueta encontrada tiene un botón **Bloquear**. Las etiquetas bloqueadas se excluyen de las revisiones siguientes y se guardan en el almacenamiento local del navegador.
+- La sección **Etiquetas bloqueadas** permite **Desbloquear** una etiqueta para volver a incluirla en futuras revisiones.
+- La revisión continúa ordenando las etiquetas activas por cantidad de coincidencias, de mayor a menor, y conserva la navegación por cada aparición.
+- El botón general para crear todas las etiquetas nuevas se eliminó; ahora cada etiqueta se agrega individualmente.

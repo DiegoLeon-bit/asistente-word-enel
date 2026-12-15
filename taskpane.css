@@ -112,3 +112,27 @@ footer p { margin: 5px 0; }
   .custom-field-tools { gap: 3px; }
   .drag-handle, .order-button { width: 26px; height: 27px; }
 }
+
+
+/* Versión 0.7: acciones individuales para etiquetas detectadas y bloqueadas. */
+.notice[hidden] { display: none !important; }
+.results-list li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.result-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 7px; }
+.result-action-button {
+  min-height: 30px; padding: 5px 10px; border: 1px solid #b8c6d3; border-radius: 6px;
+  background: #fff; color: var(--blue-dark); font: inherit; font-size: 11px; font-weight: 650; cursor: pointer;
+}
+.result-add-button { border-color: #b8c6d3; color: var(--blue-dark); }
+.result-add-button:disabled { border-color: #d9dee5; background: #f0f2f4; color: #66717c; cursor: default; opacity: 1; }
+.result-block-button { border-color: #d7b6a0; color: #8a4320; }
+.result-action-button:hover:not(:disabled) { background: #f2f7fb; }
+.blocked-section { margin-top: 16px; padding-top: 13px; border-top: 1px solid var(--line); }
+.blocked-section h3 { margin: 0 0 5px; font-size: 13px; }
+.blocked-help { margin: 0 0 8px; color: var(--muted); font-size: 11px; line-height: 1.4; }
+.blocked-tokens-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.blocked-tokens-list li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 9px; border-radius: 7px; background: #fff7f2; }
+.result-unblock-button { border-color: #d7b6a0; color: #8a4320; flex: 0 0 auto; }
+@media (max-width: 360px) {
+  .result-actions { gap: 5px; }
+  .result-action-button { padding: 5px 8px; }
+}

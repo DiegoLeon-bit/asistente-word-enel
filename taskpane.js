@@ -1,4 +1,4 @@
-/* Asistente Enel para Word - versión 0.6.
+/* Asistente Enel para Word - versión 0.7.
    Los valores del caso se procesan en el complemento y se insertan en el documento.
    Las definiciones de campos personalizados se guardan localmente; los valores no se persisten. */
 
@@ -12,13 +12,15 @@
   const resetButton = $("resetButton");
   const clearFormButton = $("clearFormButton");
   const addFieldButton = $("addFieldButton");
-  const addDetectedButton = $("addDetectedButton");
+  const blockedSection = $("blockedSection");
+  const blockedTokensList = $("blockedTokensList");
   const resultsText = $("resultsText");
   const resultsList = $("resultsList");
   const customFieldsContainer = $("customFields");
   const customValueFieldsContainer = $("customValueFields");
   const customEmpty = $("customEmpty");
   const STORAGE_KEY = "asistenteEnel.customFields.v2";
+  const BLOCKED_STORAGE_KEY = "asistenteEnel.blockedTokens.v1";
 
   const builtInFields = [
     { token: "{{NOMBRE_CLIENTE}}", input: "clientName", label: "Nombre del cliente" },
@@ -40,7 +42,8 @@
 
   let officeReady = false;
   let wordAvailable = false;
-  let detectedTokens = [];
+  let lastDetectedCounts = {};
+  let blockedTokens = loadBlockedTokens();
   let draggedFieldId = null;
   // Copia temporal del cuerpo del documento antes de la primera aplicación.
   // Se mantiene solo en memoria para no guardar contenido del cliente en el almacenamiento local.
@@ -82,9 +85,28 @@
     }
   }
 
+  function loadBlockedTokens() {
+    try {
+      const saved = window.localStorage.getItem(BLOCKED_STORAGE_KEY);
+      const parsed = saved ? JSON.parse(saved) : [];
+      return new Set(Array.isArray(parsed) ? parsed.filter((token) => typeof token === "string") : []);
+    } catch (_) {
+      return new Set();
+    }
+  }
+
+  function saveBlockedTokens() {
+    try {
+      window.localStorage.setItem(BLOCKED_STORAGE_KEY, JSON.stringify(Array.from(blockedTokens)));
+    } catch (_) {
+      setNotice("No se pudo guardar la lista de etiquetas bloqueadas en este navegador.", "warning");
+    }
+  }
+
   function setNotice(message, type) {
-    officeNotice.textContent = message;
+    officeNotice.textContent = message || "";
     officeNotice.className = "notice" + (type ? " " + type : "");
+    officeNotice.hidden = !message;
   }
 
   function createCustomField(label, token) {
@@ -309,20 +331,71 @@
     return configured;
   }
 
+  function isTokenConfigured(token) {
+    return builtInFields.some((field) => field.token === token) ||
+      customFields.some((field) => field.token.trim() === token);
+  }
+
+  function createFieldFromToken(token) {
+    if (isTokenConfigured(token)) return false;
+    const key = token.slice(2, -2);
+    const label = suggestedLabels[key] || key.toLowerCase().replace(/_/g, " ").replace(/(^|\s)\S/g, (letter) => letter.toUpperCase());
+    customFields.push(createCustomField(label, token));
+    saveCustomFields();
+    renderCustomFields();
+    return true;
+  }
+
+  function renderBlockedTokens() {
+    blockedTokensList.replaceChildren();
+    const tokens = Array.from(blockedTokens).sort((a, b) => a.localeCompare(b));
+    blockedSection.hidden = tokens.length === 0;
+
+    for (const token of tokens) {
+      const item = document.createElement("li");
+      const name = document.createElement("span");
+      name.className = "result-token";
+      name.textContent = token;
+
+      const unlockButton = document.createElement("button");
+      unlockButton.type = "button";
+      unlockButton.className = "result-action-button result-unblock-button";
+      unlockButton.textContent = "Desbloquear";
+      unlockButton.addEventListener("click", async () => {
+        unlockButton.disabled = true;
+        blockedTokens.delete(token);
+        saveBlockedTokens();
+        try {
+          lastDetectedCounts = await inspectDocument();
+          showCounts(lastDetectedCounts);
+          setNotice("La etiqueta " + token + " volvió a incluirse en las revisiones.", "success");
+        } catch (error) {
+          showCounts(lastDetectedCounts);
+          setNotice(error.message || "No fue posible actualizar las etiquetas.", "error");
+        }
+      });
+
+      item.append(name, unlockButton);
+      blockedTokensList.appendChild(item);
+    }
+  }
+
   function showCounts(counts) {
+    lastDetectedCounts = { ...counts };
     resultsList.replaceChildren();
-    const entries = Object.entries(counts).sort((a, b) => {
+    const entries = Object.entries(lastDetectedCounts).sort((a, b) => {
       return b[1] - a[1] || a[0].localeCompare(b[0]);
     });
+
     if (entries.length === 0) {
-      resultsText.textContent = "No se encontraron marcadores con el formato {{NOMBRE_CAMPO}} en el texto principal del documento.";
-      addDetectedButton.hidden = true;
-      detectedTokens = [];
+      resultsText.textContent = blockedTokens.size
+        ? "No hay etiquetas activas para mostrar. Las etiquetas bloqueadas se omiten de las próximas revisiones."
+        : "No se encontraron marcadores con el formato {{NOMBRE_CAMPO}} en el texto principal del documento.";
+      renderBlockedTokens();
       return;
     }
 
-    resultsText.textContent = "Marcadores ordenados de mayor a menor cantidad de coincidencias. Usa el botón de cada etiqueta para desplazarte por sus apariciones en Word.";
-    detectedTokens = entries.map(([token]) => token);
+    resultsText.textContent = "Etiquetas ordenadas de mayor a menor cantidad de coincidencias. Puedes agregarlas al formulario, bloquearlas o recorrer sus apariciones en Word.";
 
     for (const [token, count] of entries) {
       const li = document.createElement("li");
@@ -335,6 +408,36 @@
       countSpan.className = "result-count";
       countSpan.textContent = count + (count === 1 ? " coincidencia" : " coincidencias");
       topLine.append(tokenSpan, countSpan);
+
+      const controls = document.createElement("div");
+      controls.className = "result-actions";
+
+      const addButton = document.createElement("button");
+      addButton.type = "button";
+      addButton.className = "result-action-button result-add-button";
+      const configured = isTokenConfigured(token);
+      addButton.textContent = configured ? "Agregada" : "Agregar";
+      addButton.disabled = configured;
+      addButton.title = configured ? "Esta etiqueta ya tiene un campo en el formulario" : "Crear un campo del formulario para esta etiqueta";
+      addButton.addEventListener("click", () => {
+        if (createFieldFromToken(token)) {
+          showCounts(lastDetectedCounts);
+          setNotice("Se agregó " + token + " al formulario. Su contenido se diligencia en la parte superior.", "success");
+        }
+      });
+
+      const blockButton = document.createElement("button");
+      blockButton.type = "button";
+      blockButton.className = "result-action-button result-block-button";
+      blockButton.textContent = "Bloquear";
+      blockButton.title = "Excluir esta etiqueta de las próximas revisiones";
+      blockButton.addEventListener("click", () => {
+        blockedTokens.add(token);
+        saveBlockedTokens();
+        delete lastDetectedCounts[token];
+        showCounts(lastDetectedCounts);
+        setNotice("La etiqueta " + token + " quedó bloqueada y no aparecerá en futuras revisiones hasta que la desbloquees.", "success");
+      });
 
       const navigateButton = document.createElement("button");
       navigateButton.type = "button";
@@ -357,19 +460,12 @@
         }
       });
 
-      li.append(topLine, navigateButton);
+      controls.append(addButton, blockButton);
+      li.append(topLine, controls, navigateButton);
       resultsList.appendChild(li);
     }
 
-    const configuredTokens = new Set(builtInFields.map((field) => field.token));
-    customFields.forEach((field) => {
-      if (field.token.trim()) configuredTokens.add(field.token.trim());
-    });
-    const unconfigured = detectedTokens.filter((token) => !configuredTokens.has(token));
-    addDetectedButton.hidden = unconfigured.length === 0;
-    addDetectedButton.textContent = unconfigured.length === 1
-      ? "Crear campo para la etiqueta nueva"
-      : "Crear campos para " + unconfigured.length + " etiquetas nuevas";
+    renderBlockedTokens();
   }
 
   async function navigateToOccurrence(token, occurrenceIndex) {
@@ -396,7 +492,10 @@
       const text = body.text || "";
       const matches = text.match(/\{\{[A-Z0-9_]+\}\}/g) || [];
       const counts = {};
-      for (const token of matches) counts[token] = (counts[token] || 0) + 1;
+      for (const token of matches) {
+        if (blockedTokens.has(token)) continue;
+        counts[token] = (counts[token] || 0) + 1;
+      }
       return counts;
     });
   }
@@ -432,7 +531,6 @@
     checkButton.disabled = true;
     resultsText.textContent = "Revisando el documento…";
     resultsList.replaceChildren();
-    addDetectedButton.hidden = true;
     try {
       const counts = await inspectDocument();
       showCounts(counts);
@@ -454,31 +552,6 @@
     setNotice("Nuevo campo agregado. Define su nombre y su etiqueta tal como aparece en Word.", "success");
   });
 
-  addDetectedButton.addEventListener("click", () => {
-    const configuredTokens = new Set(builtInFields.map((field) => field.token));
-    customFields.forEach((field) => {
-      if (field.token.trim()) configuredTokens.add(field.token.trim());
-    });
-
-    const newTokens = detectedTokens.filter((token) => !configuredTokens.has(token));
-    if (newTokens.length === 0) {
-      addDetectedButton.hidden = true;
-      setNotice("No hay etiquetas nuevas para agregar.", "warning");
-      return;
-    }
-
-    newTokens.forEach((token) => {
-      const key = token.slice(2, -2);
-      const label = suggestedLabels[key] || key.toLowerCase().replace(/_/g, " ").replace(/(^|\s)\S/g, (letter) => letter.toUpperCase());
-      customFields.push(createCustomField(label, token));
-    });
-
-    saveCustomFields();
-    renderCustomFields();
-    addDetectedButton.hidden = true;
-    setNotice(newTokens.length + (newTokens.length === 1 ? " campo creado" : " campos creados") + ". Diligencia el contenido en la parte superior y pulsa “Aplicar al documento”.", "success");
-  });
-
   applyButton.addEventListener("click", async () => {
     let configuredFields;
     try {
@@ -489,7 +562,6 @@
     }
 
     const filledFields = configuredFields.filter((field) => field.getValue().trim());
-    const emptyFields = configuredFields.filter((field) => !field.getValue().trim());
     if (filledFields.length === 0) {
       setNotice("Diligencia al menos un campo antes de aplicar los cambios.", "warning");
       return;
@@ -499,8 +571,6 @@
     checkButton.disabled = true;
     let total = 0;
     let capturedSnapshotThisRun = false;
-    const applied = [];
-    const missing = [];
 
     try {
       // La primera aplicación conserva una copia exacta del cuerpo antes de reemplazar etiquetas.
@@ -512,22 +582,15 @@
       for (const field of filledFields) {
         const count = await replaceToken(field.token, field.getValue());
         total += count;
-        if (count > 0) applied.push(field.token + " (" + count + ")");
-        else missing.push(field.token);
       }
 
-      const skipped = emptyFields.map((field) => field.token);
-      let message = total + (total === 1 ? " marcador reemplazado." : " marcadores reemplazados.");
-      if (applied.length) message += " Aplicados: " + applied.join(", ") + ".";
-      if (missing.length) message += " No encontrados: " + missing.join(", ") + ".";
-      if (skipped.length) message += " Campos vacíos omitidos: " + skipped.join(", ") + ".";
-
-      if (total > 0) {
-        message += " Puedes recuperar el documento anterior con “Reiniciar documento” mientras mantengas abierto este panel.";
-      } else if (capturedSnapshotThisRun) {
+      if (total === 0 && capturedSnapshotThisRun) {
         documentBackupOoxml = null;
+        setNotice("No se encontró ninguna etiqueta configurada para reemplazar. Revisa los marcadores del documento y los valores del formulario.", "warning");
+      } else {
+        // No mostrar el aviso verde con el recuento de etiquetas reemplazadas.
+        setNotice("", "");
       }
-      setNotice(message, total > 0 ? "success" : "warning");
       const counts = await inspectDocument();
       showCounts(counts);
     } catch (error) {
@@ -584,6 +647,7 @@
   function initialize() {
     saveCustomFields();
     renderCustomFields();
+    renderBlockedTokens();
     if (typeof Office === "undefined" || !Office.onReady) {
       setNotice("La biblioteca de Office no se ha cargado. Abre este panel desde Word y verifica la conexión.", "warning");
       return;
