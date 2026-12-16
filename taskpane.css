@@ -136,3 +136,12 @@ footer p { margin: 5px 0; }
   .result-actions { gap: 5px; }
   .result-action-button { padding: 5px 8px; }
 }
+
+
+/* Versión 0.8: resalta el campo del formulario asociado al marcador seleccionado en Word. */
+.linked-input-highlight {
+  border-color: var(--blue) !important;
+  background: #f2f8ff !important;
+  box-shadow: 0 0 0 3px rgba(23, 105, 170, .18) !important;
+  transition: box-shadow .18s ease, background-color .18s ease, border-color .18s ease;
+}

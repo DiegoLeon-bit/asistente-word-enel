@@ -1,4 +1,4 @@
-/* Asistente Enel para Word - versión 0.7.
+/* Asistente Enel para Word - versión 0.8.
    Los valores del caso se procesan en el complemento y se insertan en el documento.
    Las definiciones de campos personalizados se guardan localmente; los valores no se persisten. */
 
@@ -45,6 +45,9 @@
   let lastDetectedCounts = {};
   let blockedTokens = loadBlockedTokens();
   let draggedFieldId = null;
+  let selectionHandlerBusy = false;
+  let selectionHandlerRegistered = false;
+  let selectionDetectionTimer = null;
   // Copia temporal del cuerpo del documento antes de la primera aplicación.
   // Se mantiene solo en memoria para no guardar contenido del cliente en el almacenamiento local.
   let documentBackupOoxml = null;
@@ -346,6 +349,144 @@
     return true;
   }
 
+  // Relaciona el marcador seleccionado en Word con su entrada del formulario.
+  function getFormTokens() {
+    const tokens = builtInFields.map((field) => field.token);
+    for (const field of customFields) {
+      const token = (field.token || "").trim();
+      if (/^\{\{[A-Z0-9_]+\}\}$/.test(token) && !tokens.includes(token)) tokens.push(token);
+    }
+    // Incluye también etiquetas detectadas que aún no tengan input: al hacer clic,
+    // el panel puede llevar al botón Agregar de esa etiqueta.
+    for (const token of Object.keys(lastDetectedCounts)) {
+      if (!tokens.includes(token)) tokens.push(token);
+    }
+    return tokens;
+  }
+
+  function focusFormInputForToken(token) {
+    const builtIn = builtInFields.find((field) => field.token === token);
+    let input = builtIn ? $(builtIn.input) : null;
+
+    if (!input) {
+      const custom = customFields.find((field) => field.token.trim() === token);
+      if (custom) input = $("customValue_" + custom.id);
+    }
+
+    document.querySelectorAll(".linked-input-highlight").forEach((element) => {
+      element.classList.remove("linked-input-highlight");
+    });
+
+    if (input) {
+      input.scrollIntoView({ behavior: "smooth", block: "center" });
+      try { input.focus({ preventScroll: true }); } catch (_) { input.focus(); }
+      input.classList.add("linked-input-highlight");
+      window.setTimeout(() => input.classList.remove("linked-input-highlight"), 1500);
+      setNotice("Seleccionaste " + token + ". El campo correspondiente está listo para diligenciar.", "success");
+      return true;
+    }
+
+    // Si la etiqueta fue detectada pero aún no se agregó al formulario,
+    // lleva al botón Agregar para crear su entrada primero.
+    const addButton = Array.from(resultsList.querySelectorAll("button[data-add-token]"))
+      .find((button) => button.dataset.addToken === token);
+    if (addButton) {
+      addButton.scrollIntoView({ behavior: "smooth", block: "center" });
+      addButton.focus();
+      setNotice("La etiqueta " + token + " aún no tiene un campo. Pulsa Agregar para incorporarla al formulario.", "warning");
+      return true;
+    }
+    return false;
+  }
+
+  function readCurrentSelectedText() {
+    return new Promise((resolve) => {
+      try {
+        Office.context.document.getSelectedDataAsync(Office.CoercionType.Text, (result) => {
+          if (result && result.status === Office.AsyncResultStatus.Succeeded) resolve(String(result.value || ""));
+          else resolve("");
+        });
+      } catch (_) {
+        resolve("");
+      }
+    });
+  }
+
+  function matchTokenInSelectedText(selectedText, tokens) {
+    if (!selectedText) return null;
+    const direct = tokens.filter((token) => selectedText.includes(token));
+    if (direct.length === 1) return direct[0];
+    if (direct.length > 1) return null;
+
+    const selected = selectedText.trim();
+    if (selected.length >= 3) {
+      const partial = tokens.filter((token) => token.includes(selected));
+      if (partial.length === 1) return partial[0];
+    }
+    return null;
+  }
+
+  async function findTokenInCurrentParagraph(tokens) {
+    return Word.run(async (context) => {
+      const selection = context.document.getSelection();
+      const paragraphs = selection.paragraphs;
+      paragraphs.load("items");
+      await context.sync();
+      if (!paragraphs.items.length) return null;
+
+      paragraphs.items.forEach((paragraph) => paragraph.load("text"));
+      await context.sync();
+
+      const paragraphText = paragraphs.items.map((paragraph) => paragraph.text || "").join("\n");
+      const matches = tokens.filter((token) => paragraphText.includes(token));
+      // Al hacer clic con el cursor (sin seleccionar texto), se puede identificar
+      // sin ambigüedad cuando el párrafo contiene un solo marcador del formulario.
+      return matches.length === 1 ? matches[0] : null;
+    });
+  }
+
+  async function handleDocumentSelectionChanged() {
+    if (!wordAvailable || selectionHandlerBusy) return;
+    selectionHandlerBusy = true;
+    try {
+      const tokens = getFormTokens();
+      if (!tokens.length) return;
+
+      const selectedText = await readCurrentSelectedText();
+      let token = matchTokenInSelectedText(selectedText, tokens);
+      if (!token) token = await findTokenInCurrentParagraph(tokens);
+      if (token) focusFormInputForToken(token);
+    } catch (_) {
+      // Un clic fuera de una etiqueta no debe interrumpir el trabajo en Word.
+    } finally {
+      selectionHandlerBusy = false;
+    }
+  }
+
+  function onDocumentSelectionChanged() {
+    if (selectionDetectionTimer) window.clearTimeout(selectionDetectionTimer);
+    selectionDetectionTimer = window.setTimeout(() => {
+      handleDocumentSelectionChanged();
+    }, 140);
+  }
+
+  function registerDocumentSelectionHandler() {
+    if (selectionHandlerRegistered || !Office.context || !Office.context.document) return;
+    try {
+      const eventType = Office.EventType && Office.EventType.DocumentSelectionChanged
+        ? Office.EventType.DocumentSelectionChanged
+        : "documentSelectionChanged";
+      Office.context.document.addHandlerAsync(eventType, onDocumentSelectionChanged, (result) => {
+        if (result && result.status === Office.AsyncResultStatus.Succeeded) {
+          selectionHandlerRegistered = true;
+        }
+      });
+    } catch (_) {
+      // La navegación manual desde la lista de etiquetas sigue disponible
+      // si el host no admite el evento de selección común.
+    }
+  }
+
   function renderBlockedTokens() {
     blockedTokensList.replaceChildren();
     const tokens = Array.from(blockedTokens).sort((a, b) => a.localeCompare(b));
@@ -399,6 +540,7 @@
 
     for (const [token, count] of entries) {
       const li = document.createElement("li");
+      li.dataset.token = token;
       const topLine = document.createElement("div");
       topLine.className = "result-topline";
       const tokenSpan = document.createElement("span");
@@ -415,6 +557,7 @@
       const addButton = document.createElement("button");
       addButton.type = "button";
       addButton.className = "result-action-button result-add-button";
+      addButton.dataset.addToken = token;
       const configured = isTokenConfigured(token);
       addButton.textContent = configured ? "Agregada" : "Agregar";
       addButton.disabled = configured;
@@ -657,10 +800,11 @@
       officeReady = true;
       wordAvailable = !!(info && info.host === Office.HostType.Word && typeof Word !== "undefined");
       if (wordAvailable) {
-        setNotice("Conectado a Word. Puedes ordenar las etiquetas arrastrando el control ⠿ o usando las flechas.", "success");
+        setNotice("Conectado a Word. Haz clic en una etiqueta para ir a su campo del formulario.", "success");
         checkButton.disabled = false;
         applyButton.disabled = false;
         resetButton.disabled = false;
+        registerDocumentSelectionHandler();
       } else {
         setNotice("El panel cargó, pero no detecta un documento de Word. Ábrelo desde Word para probar los reemplazos.", "warning");
       }
