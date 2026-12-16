@@ -1,4 +1,4 @@
-# Asistente Enel para Word — versión 0.8
+# Asistente Enel para Word — Versión 0.9
 
 Complemento de prueba (Office Add-in) para Word en la web. Permite completar los tres campos básicos y administrar campos adicionales desde el propio panel.
 
@@ -80,7 +80,7 @@ Para la primera publicación, sigue las instrucciones de la versión anterior de
 - El desplazamiento es por el texto principal del documento; los encabezados, pies de página y cuadros de texto permanecen fuera de la revisión de esta versión.
 
 
-## Cambios de la versión 0.8
+## Cambios de la Versión 0.9
 
 - Se eliminó el aviso verde que informaba cuántos marcadores fueron reemplazados. Los errores y advertencias siguen apareciendo.
 - Cada etiqueta encontrada tiene su propio botón **Agregar**, que crea solo ese campo personalizado en el formulario. Si ya está configurada, el botón indica **Agregada** y queda deshabilitado.
@@ -90,8 +90,13 @@ Para la primera publicación, sigue las instrucciones de la versión anterior de
 - El botón general para crear todas las etiquetas nuevas se eliminó; ahora cada etiqueta se agrega individualmente.
 
 
-## Navegación desde el documento al formulario (v0.8)
+## Navegación desde el documento al formulario (v0.9)
 
 El complemento escucha los cambios de selección en Word. Si el usuario selecciona el texto de un marcador, enfoca su campo del formulario. Si hace clic y deja el cursor dentro de un párrafo que contiene un único marcador configurado, también identifica el campo y desplaza el panel hasta él.
 
 Si un párrafo contiene varios marcadores, seleccionar el texto del marcador permite distinguir cuál debe enfocarse. Si el marcador aún no se ha agregado al formulario, el panel dirige al botón **Agregar** de ese resultado.
+
+
+## Novedad de la versión 0.9
+
+Se agregó un botón para pausar y reanudar el desplazamiento automático del panel. Mientras esté pausado, el complemento sigue detectando la etiqueta seleccionada en Word, pero no desplaza ni cambia el foco del panel hasta el campo asociado. La pausa aplica mientras el panel permanezca abierto; al volver a abrirlo, el desplazamiento automático inicia activado.

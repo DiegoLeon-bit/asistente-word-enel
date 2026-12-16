@@ -145,3 +145,20 @@ footer p { margin: 5px 0; }
   box-shadow: 0 0 0 3px rgba(23, 105, 170, .18) !important;
   transition: box-shadow .18s ease, background-color .18s ease, border-color .18s ease;
 }
+
+
+/* Versión 0.9: control para pausar o reanudar el desplazamiento automático. */
+.button-scroll-toggle {
+  width: 100%;
+  margin-top: 8px;
+  border-color: #b8c6d3;
+  background: #f8fafc;
+  color: var(--blue-dark);
+}
+.button-scroll-toggle:hover:not(:disabled) { background: #eef4fa; }
+.button-scroll-toggle.is-paused {
+  border-color: #d7b56a;
+  background: #fff8e7;
+  color: #73520a;
+}
+.button-scroll-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }

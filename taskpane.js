@@ -1,4 +1,4 @@
-/* Asistente Enel para Word - versión 0.8.
+/* Asistente Enel para Word - versión 0.9.
    Los valores del caso se procesan en el complemento y se insertan en el documento.
    Las definiciones de campos personalizados se guardan localmente; los valores no se persisten. */
 
@@ -10,6 +10,7 @@
   const checkButton = $("checkButton");
   const applyButton = $("applyButton");
   const resetButton = $("resetButton");
+  const toggleAutoScrollButton = $("toggleAutoScrollButton");
   const clearFormButton = $("clearFormButton");
   const addFieldButton = $("addFieldButton");
   const blockedSection = $("blockedSection");
@@ -48,6 +49,7 @@
   let selectionHandlerBusy = false;
   let selectionHandlerRegistered = false;
   let selectionDetectionTimer = null;
+  let autoScrollEnabled = true;
   // Copia temporal del cuerpo del documento antes de la primera aplicación.
   // Se mantiene solo en memoria para no guardar contenido del cliente en el almacenamiento local.
   let documentBackupOoxml = null;
@@ -111,6 +113,29 @@
     officeNotice.className = "notice" + (type ? " " + type : "");
     officeNotice.hidden = !message;
   }
+
+  function updateAutoScrollButton() {
+    if (!toggleAutoScrollButton) return;
+    toggleAutoScrollButton.textContent = autoScrollEnabled
+      ? "Pausar desplazamiento automático"
+      : "Reanudar desplazamiento automático";
+    toggleAutoScrollButton.setAttribute("aria-pressed", String(!autoScrollEnabled));
+    toggleAutoScrollButton.classList.toggle("is-paused", !autoScrollEnabled);
+    toggleAutoScrollButton.title = autoScrollEnabled
+      ? "Pausar el movimiento automático del panel al seleccionar etiquetas en Word"
+      : "Reanudar el movimiento automático del panel al seleccionar etiquetas en Word";
+  }
+
+  toggleAutoScrollButton.addEventListener("click", () => {
+    autoScrollEnabled = !autoScrollEnabled;
+    updateAutoScrollButton();
+    setNotice(
+      autoScrollEnabled
+        ? "Desplazamiento automático reanudado. Al seleccionar una etiqueta, el panel irá a su campo."
+        : "Desplazamiento automático pausado. Las etiquetas seguirán detectándose, pero el panel no se moverá.",
+      autoScrollEnabled ? "success" : "warning"
+    );
+  });
 
   function createCustomField(label, token) {
     return { id: makeId(), label: label || "", token: token || "", value: "" };
@@ -378,11 +403,17 @@
     });
 
     if (input) {
-      input.scrollIntoView({ behavior: "smooth", block: "center" });
-      try { input.focus({ preventScroll: true }); } catch (_) { input.focus(); }
+      if (autoScrollEnabled) {
+        input.scrollIntoView({ behavior: "smooth", block: "center" });
+        try { input.focus({ preventScroll: true }); } catch (_) { input.focus(); }
+      }
       input.classList.add("linked-input-highlight");
       window.setTimeout(() => input.classList.remove("linked-input-highlight"), 1500);
-      setNotice("Seleccionaste " + token + ". El campo correspondiente está listo para diligenciar.", "success");
+      if (autoScrollEnabled) {
+        setNotice("Seleccionaste " + token + ". El campo correspondiente está listo para diligenciar.", "success");
+      } else {
+        setNotice("Se detectó " + token + ". El desplazamiento automático está pausado.", "warning");
+      }
       return true;
     }
 
@@ -391,9 +422,16 @@
     const addButton = Array.from(resultsList.querySelectorAll("button[data-add-token]"))
       .find((button) => button.dataset.addToken === token);
     if (addButton) {
-      addButton.scrollIntoView({ behavior: "smooth", block: "center" });
-      addButton.focus();
-      setNotice("La etiqueta " + token + " aún no tiene un campo. Pulsa Agregar para incorporarla al formulario.", "warning");
+      if (autoScrollEnabled) {
+        addButton.scrollIntoView({ behavior: "smooth", block: "center" });
+        try { addButton.focus({ preventScroll: true }); } catch (_) { addButton.focus(); }
+      }
+      setNotice(
+        autoScrollEnabled
+          ? "La etiqueta " + token + " aún no tiene un campo. Pulsa Agregar para incorporarla al formulario."
+          : "La etiqueta " + token + " está detectada, pero el desplazamiento automático está pausado.",
+        "warning"
+      );
       return true;
     }
     return false;
@@ -804,6 +842,8 @@
         checkButton.disabled = false;
         applyButton.disabled = false;
         resetButton.disabled = false;
+        toggleAutoScrollButton.disabled = false;
+        updateAutoScrollButton();
         registerDocumentSelectionHandler();
       } else {
         setNotice("El panel cargó, pero no detecta un documento de Word. Ábrelo desde Word para probar los reemplazos.", "warning");
@@ -813,5 +853,7 @@
 
   checkButton.disabled = true;
   applyButton.disabled = true;
+  toggleAutoScrollButton.disabled = true;
+  updateAutoScrollButton();
   initialize();
 })();

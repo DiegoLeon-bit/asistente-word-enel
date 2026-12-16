@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="X-UA-Compatible" content="IE=Edge">
   <title>Asistente Enel para Word</title>
-  <link rel="stylesheet" href="taskpane.css?v=0.8">
+  <link rel="stylesheet" href="taskpane.css?v=0.9">
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
-  <script defer src="taskpane.js?v=0.8"></script>
+  <script defer src="taskpane.js?v=0.9"></script>
 </head>
 <body>
   <main class="app-shell">
@@ -29,6 +29,7 @@
         <button id="checkButton" class="button button-secondary" type="button" disabled>Revisar etiquetas</button>
         <button id="applyButton" class="button button-primary" type="button" disabled>Aplicar al documento</button>
       </div>
+      <button id="toggleAutoScrollButton" class="button button-scroll-toggle" type="button" aria-pressed="false" disabled>Pausar desplazamiento automático</button>
       <button id="resetButton" class="button button-reset" type="button" disabled>Reiniciar documento</button>
       <p class="reset-help">Restaura el documento a su estado anterior a la aplicación y borra los valores ingresados en el formulario. Se perderán los cambios manuales hechos después de aplicar las etiquetas.</p>
     </section>
@@ -77,7 +78,7 @@
 
     <footer>
       <p>Los datos del caso se procesan en el complemento y se insertan en el documento abierto. No se envían a un servidor. La configuración de campos personalizados se guarda localmente en este navegador.</p>
-      <p class="footer-version">Asistente Enel · Versión 0.8</p>
+      <p class="footer-version">Asistente Enel · Versión 0.9</p>
     </footer>
   </main>
 </body>
