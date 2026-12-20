@@ -1,4 +1,4 @@
-# Asistente Enel para Word — Versión 0.11
+# Asistente Enel para Word — Versión 0.12
 
 Complemento de prueba (Office Add-in) para Word en la web. Permite completar los tres campos básicos y administrar campos adicionales desde el propio panel.
 
@@ -123,3 +123,15 @@ Se agregó un botón para pausar y reanudar el desplazamiento automático del pa
 ### Actualización a la versión 0.11
 
 Reemplaza en la raíz del repositorio los archivos `index.html`, `taskpane.js`, `taskpane.css` y `README.md`. Conserva `assets` y el manifiesto existente. No es necesario volver a cargar el manifiesto. Después del `Commit changes`, cierra y vuelve a abrir el complemento en Word o presiona `Ctrl + F5` para recargarlo.
+
+
+## Novedad de la versión 0.12: formato de fuente, tamaño y cursiva
+
+- La sección **Formato de la carta** aparece inmediatamente debajo del aviso de conexión, antes de las acciones y de los datos del caso, con un borde resaltado para identificarla fácilmente.
+- Se conservan los selectores de tipo de fuente y tamaño en puntos, junto con el botón **Aplicar fuente y tamaño**.
+- Se agrega el botón **Aplicar / quitar cursiva**. Si toda la selección está en cursiva, la desactiva; si está en formato normal o mixto, activa la cursiva en toda la selección.
+- Ambos controles actúan únicamente sobre el texto seleccionado en Word. Se debe seleccionar el texto antes de pulsar el botón.
+
+### Actualización a la versión 0.12
+
+Reemplaza en la raíz del repositorio `index.html`, `taskpane.js`, `taskpane.css` y `README.md`; conserva la carpeta `assets`. No es necesario volver a cargar el manifiesto. Comprueba que el pie del panel muestre **Versión 0.12** y que la sección **Formato de la carta** aparezca debajo del aviso de conexión. Si Word muestra archivos anteriores, cierra y vuelve a abrir el panel o presiona `Ctrl + F5`.

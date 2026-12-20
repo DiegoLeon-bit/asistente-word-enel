@@ -1,4 +1,4 @@
-/* Asistente Enel para Word - versión 0.11.
+/* Asistente Enel para Word - versión 0.12.
    Los valores del caso se procesan en el complemento y se insertan en el documento.
    Las definiciones de campos personalizados se guardan localmente; los valores no se persisten. */
 
@@ -10,6 +10,7 @@
   const checkButton = $("checkButton");
   const applyButton = $("applyButton");
   const applyFormatButton = $("applyFormatButton");
+  const toggleItalicButton = $("toggleItalicButton");
   const fontFamilyInput = $("fontFamily");
   const fontSizeInput = $("fontSize");
   const resetButton = $("resetButton");
@@ -808,6 +809,7 @@
     }
 
     applyFormatButton.disabled = true;
+  toggleItalicButton.disabled = true;
     try {
       await Word.run(async (context) => {
         const selection = context.document.getSelection();
@@ -827,6 +829,44 @@
       setNotice(error.message || "No fue posible aplicar el formato al texto seleccionado.", "error");
     } finally {
       applyFormatButton.disabled = !wordAvailable;
+    }
+  });
+
+  // Alterna la cursiva de la selección actual en Word.
+  // Si toda la selección ya está en cursiva, la quita; de lo contrario, la aplica a toda la selección.
+  toggleItalicButton.addEventListener("click", async () => {
+    if (!wordAvailable) {
+      setNotice("Abre este complemento desde Word para modificar la cursiva.", "warning");
+      return;
+    }
+
+    toggleItalicButton.disabled = true;
+    let italicEnabled = false;
+    try {
+      await Word.run(async (context) => {
+        const selection = context.document.getSelection();
+        selection.load("text");
+        selection.font.load("italic");
+        await context.sync();
+
+        if (!selection.text || !selection.text.trim()) {
+          throw new Error("Primero selecciona en Word el texto al que deseas aplicar o quitar la cursiva.");
+        }
+
+        // Para una selección mixta (parte normal y parte cursiva), aplica cursiva a toda la selección.
+        italicEnabled = selection.font.italic !== true;
+        selection.font.italic = italicEnabled;
+        await context.sync();
+      });
+
+      setNotice(
+        italicEnabled ? "Cursiva aplicada al texto seleccionado." : "Cursiva quitada del texto seleccionado.",
+        "success"
+      );
+    } catch (error) {
+      setNotice(error.message || "No fue posible modificar la cursiva del texto seleccionado.", "error");
+    } finally {
+      toggleItalicButton.disabled = !wordAvailable;
     }
   });
 
@@ -904,6 +944,7 @@
         checkButton.disabled = false;
         applyButton.disabled = false;
         applyFormatButton.disabled = false;
+        toggleItalicButton.disabled = false;
         resetButton.disabled = false;
         toggleAutoScrollButton.disabled = false;
         updateAutoScrollButton();

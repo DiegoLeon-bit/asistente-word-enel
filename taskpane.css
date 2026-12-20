@@ -164,7 +164,7 @@ footer p { margin: 5px 0; }
 .button-scroll-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 
 
-/* Versión 0.11: controles para aplicar fuente y tamaño al texto seleccionado en Word. */
+/* Controles de formato del texto seleccionado en Word. */
 .format-section { padding: 16px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 14px; }
 .format-section .section-heading { margin-bottom: 10px; }
 .format-controls { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 10px; align-items: end; }
@@ -174,3 +174,26 @@ footer p { margin: 5px 0; }
 .button-format { width: 100%; margin-top: 11px; border-color: #b8c6d3; background: #f2f7fb; color: var(--blue-dark); }
 .button-format:hover:not(:disabled) { background: #e7f1fa; }
 .format-help { margin: 8px 1px 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+
+
+/* Versión 0.12: sección de formato visible al inicio y control de cursiva. */
+.format-section-prominent {
+  display: block !important;
+  padding: 15px;
+  border: 2px solid #a9c9e5;
+  border-radius: 12px;
+  margin: 0 0 14px;
+  background: #f6faff;
+}
+.format-section-title { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.format-section-title h2 { margin: 0; font-size: 16px; }
+.format-section-mark {
+  flex: 0 0 38px; width: 38px; height: 38px; display: grid; place-items: center;
+  border-radius: 9px; background: #e3f0fb; color: #0f4f83; font-weight: 800; font-size: 16px;
+}
+.format-subtitle { margin: 3px 0 0; color: var(--muted); font-size: 11px; line-height: 1.35; }
+.button-italic {
+  width: 100%; margin-top: 8px; border-color: #b8c6d3; background: #fff; color: var(--blue-dark);
+}
+.button-italic:hover:not(:disabled) { background: #edf5fc; }
+.italic-letter { display: inline-block; margin-right: 5px; font-family: Georgia, serif; font-style: italic; font-weight: 700; font-size: 16px; }
