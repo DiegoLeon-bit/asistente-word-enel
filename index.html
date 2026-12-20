@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="X-UA-Compatible" content="IE=Edge">
   <title>Asistente Enel para Word</title>
-  <link rel="stylesheet" href="taskpane.css?v=0.10">
+  <link rel="stylesheet" href="taskpane.css?v=0.11">
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
-  <script defer src="taskpane.js?v=0.10"></script>
+  <script defer src="taskpane.js?v=0.11"></script>
 </head>
 <body>
   <main class="app-shell">
@@ -31,6 +31,34 @@
       </div>
       <button id="toggleAutoScrollButton" class="button button-scroll-toggle" type="button" aria-pressed="false" disabled>Pausar desplazamiento automático</button>
       <button id="resetButton" class="button button-reset" type="button" disabled>Reiniciar documento</button>
+    </section>
+
+    <section class="format-section" aria-labelledby="formatHeading">
+      <div class="section-heading">
+        <h2 id="formatHeading">Formato de la carta</h2>
+      </div>
+      <div class="format-controls">
+        <div class="format-control">
+          <label for="fontFamily">Tipo de fuente</label>
+          <select id="fontFamily">
+            <option value="Arial" selected>Arial</option>
+            <option value="Aptos">Aptos</option>
+            <option value="Calibri">Calibri</option>
+            <option value="Times New Roman">Times New Roman</option>
+            <option value="Segoe UI">Segoe UI</option>
+            <option value="Verdana">Verdana</option>
+            <option value="Tahoma">Tahoma</option>
+            <option value="Georgia">Georgia</option>
+            <option value="Cambria">Cambria</option>
+          </select>
+        </div>
+        <div class="format-control format-size-control">
+          <label for="fontSize">Tamaño (pt)</label>
+          <input id="fontSize" type="number" min="6" max="72" step="0.5" value="11" inputmode="decimal">
+        </div>
+      </div>
+      <button id="applyFormatButton" class="button button-format" type="button" disabled>Aplicar fuente y tamaño</button>
+      <p class="format-help">Selecciona en Word el texto que deseas modificar (por ejemplo, toda la carta) y luego pulsa el botón. El formato se aplicará únicamente al texto seleccionado.</p>
       <p class="reset-help">Restaura el documento a su estado anterior a la aplicación y borra los valores ingresados en el formulario. Se perderán los cambios manuales hechos después de aplicar las etiquetas.</p>
     </section>
 
@@ -79,7 +107,7 @@
 
     <footer>
       <p>Los datos del caso se procesan en el complemento y se insertan en el documento abierto. No se envían a un servidor. La configuración de campos personalizados se guarda localmente en este navegador.</p>
-      <p class="footer-version">Asistente Enel · Versión 0.10</p>
+      <p class="footer-version">Asistente Enel · Versión 0.11</p>
     </footer>
   </main>
 </body>

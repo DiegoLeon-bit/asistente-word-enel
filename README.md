@@ -1,4 +1,4 @@
-# Asistente Enel para Word — Versión 0.10
+# Asistente Enel para Word — Versión 0.11
 
 Complemento de prueba (Office Add-in) para Word en la web. Permite completar los tres campos básicos y administrar campos adicionales desde el propio panel.
 
@@ -109,3 +109,17 @@ Se agregó un botón para pausar y reanudar el desplazamiento automático del pa
 - La tecla Enter no recarga el panel ni envía el formulario del navegador.
 - El atajo aplica solo a los campos de contenido del caso. Los campos para editar el nombre y la etiqueta de los campos personalizados no disparan la aplicación.
 - El botón **Aplicar al documento** continúa disponible y conserva el mismo funcionamiento.
+
+
+## Novedad de la versión 0.11: formato del texto seleccionado
+
+- Se agregó la sección **Formato de la carta** al panel, con selector de tipo de fuente y tamaño en puntos.
+- El usuario selecciona en Word el texto que desea modificar (puede seleccionar toda la carta) y pulsa **Aplicar fuente y tamaño**.
+- El formato se aplica solamente al rango seleccionado mediante `Word.run` y las propiedades `Range.font.name` y `Range.font.size`.
+- El tamaño permitido es de 6 a 72 puntos. La configuración inicial del panel es Arial de 11 puntos; estos valores son los valores de partida de los controles y no modifican el documento hasta pulsar el botón.
+- Si no hay texto seleccionado, el complemento informa que primero debe seleccionarse el texto en Word.
+- El formato se aplica al texto principal seleccionado en Word; no modifica automáticamente encabezados, pies de página ni texto fuera de la selección.
+
+### Actualización a la versión 0.11
+
+Reemplaza en la raíz del repositorio los archivos `index.html`, `taskpane.js`, `taskpane.css` y `README.md`. Conserva `assets` y el manifiesto existente. No es necesario volver a cargar el manifiesto. Después del `Commit changes`, cierra y vuelve a abrir el complemento en Word o presiona `Ctrl + F5` para recargarlo.

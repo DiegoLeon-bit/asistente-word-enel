@@ -1,4 +1,4 @@
-/* Asistente Enel para Word - versión 0.10.
+/* Asistente Enel para Word - versión 0.11.
    Los valores del caso se procesan en el complemento y se insertan en el documento.
    Las definiciones de campos personalizados se guardan localmente; los valores no se persisten. */
 
@@ -9,6 +9,9 @@
   const officeNotice = $("officeNotice");
   const checkButton = $("checkButton");
   const applyButton = $("applyButton");
+  const applyFormatButton = $("applyFormatButton");
+  const fontFamilyInput = $("fontFamily");
+  const fontSizeInput = $("fontSize");
   const resetButton = $("resetButton");
   const toggleAutoScrollButton = $("toggleAutoScrollButton");
   const clearFormButton = $("clearFormButton");
@@ -783,6 +786,50 @@
     }
   });
 
+
+  // Aplica fuente y tamaño al texto que el usuario haya seleccionado directamente en Word.
+  applyFormatButton.addEventListener("click", async () => {
+    if (!wordAvailable) {
+      setNotice("Abre este complemento desde Word para aplicar el formato.", "warning");
+      return;
+    }
+
+    const fontName = (fontFamilyInput.value || "").trim();
+    const fontSize = Number(fontSizeInput.value);
+    if (!fontName) {
+      setNotice("Selecciona un tipo de fuente.", "warning");
+      fontFamilyInput.focus();
+      return;
+    }
+    if (!Number.isFinite(fontSize) || fontSize < 6 || fontSize > 72) {
+      setNotice("El tamaño de fuente debe estar entre 6 y 72 puntos.", "warning");
+      fontSizeInput.focus();
+      return;
+    }
+
+    applyFormatButton.disabled = true;
+    try {
+      await Word.run(async (context) => {
+        const selection = context.document.getSelection();
+        selection.load("text");
+        await context.sync();
+
+        if (!selection.text || !selection.text.trim()) {
+          throw new Error("Primero selecciona en Word el texto que deseas modificar. Puedes seleccionar toda la carta y luego pulsar este botón.");
+        }
+
+        selection.font.name = fontName;
+        selection.font.size = fontSize;
+        await context.sync();
+      });
+      setNotice("Formato aplicado al texto seleccionado: " + fontName + " de " + fontSize + " pt.", "success");
+    } catch (error) {
+      setNotice(error.message || "No fue posible aplicar el formato al texto seleccionado.", "error");
+    } finally {
+      applyFormatButton.disabled = !wordAvailable;
+    }
+  });
+
   // Al presionar Enter desde un campo de datos (preestablecido o personalizado),
   // ejecuta la misma acción del botón Aplicar al documento. Los campos de definición
   // de etiquetas (nombre y marcador) están fuera de esta sección y no disparan la acción.
@@ -856,6 +903,7 @@
         setNotice("Conectado a Word. Haz clic en una etiqueta para ir a su campo del formulario.", "success");
         checkButton.disabled = false;
         applyButton.disabled = false;
+        applyFormatButton.disabled = false;
         resetButton.disabled = false;
         toggleAutoScrollButton.disabled = false;
         updateAutoScrollButton();
@@ -868,6 +916,7 @@
 
   checkButton.disabled = true;
   applyButton.disabled = true;
+  applyFormatButton.disabled = true;
   toggleAutoScrollButton.disabled = true;
   updateAutoScrollButton();
   initialize();

@@ -162,3 +162,15 @@ footer p { margin: 5px 0; }
   color: #73520a;
 }
 .button-scroll-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+
+/* Versión 0.11: controles para aplicar fuente y tamaño al texto seleccionado en Word. */
+.format-section { padding: 16px; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 14px; }
+.format-section .section-heading { margin-bottom: 10px; }
+.format-controls { display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 10px; align-items: end; }
+.format-control label { margin-top: 4px; }
+.format-control select, .format-control input { display: block; width: 100%; min-height: 39px; padding: 8px 10px; border: 1px solid #c8ced6; border-radius: 7px; background: #fff; color: var(--ink); font: inherit; }
+.format-control select:focus, .format-control input:focus { border-color: var(--blue); outline: none; box-shadow: 0 0 0 2px rgba(23,105,170,.12); }
+.button-format { width: 100%; margin-top: 11px; border-color: #b8c6d3; background: #f2f7fb; color: var(--blue-dark); }
+.button-format:hover:not(:disabled) { background: #e7f1fa; }
+.format-help { margin: 8px 1px 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
