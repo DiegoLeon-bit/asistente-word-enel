@@ -1,0 +1,27 @@
+ASISTENTE ENEL PARA WORD - VERSION 0.10
+
+ACTUALIZAR EL COMPLEMENTO YA INSTALADO
+1) Descomprime este paquete.
+2) En GitHub, abre el repositorio asistente-word-enel.
+3) Sube y reemplaza en la RAIZ: index.html, taskpane.js, taskpane.css y README.md.
+4) Sube también la carpeta completa assets, conservando assets/icon-32.png y assets/icon-80.png.
+5) Pulsa Commit changes y espera a que GitHub Pages publique.
+6) Comprueba que el pie del panel muestre Asistente Enel - Version 0.10.
+7) Cierra y vuelve a abrir el panel en Word. Si conserva archivos anteriores, actualiza Word con Ctrl + F5.
+8) No es necesario cargar otro manifiesto si ya tienes instalado el complemento con esta misma dirección.
+
+NOVEDAD DE LA VERSION 0.10 - APLICAR CON ENTER
+- Al presionar Enter desde Nombre del cliente, Número de caso, Número de suministro o cualquier campo de contenido personalizado, se ejecuta la misma acción del botón Aplicar al documento.
+- Solo se aplican los campos que tengan contenido. Los campos vacíos se omiten y sus etiquetas permanecen en la carta.
+- Enter no recarga el panel.
+- Los campos de configuración de etiquetas (nombre y marcador) no ejecutan esta acción.
+- El botón Aplicar al documento continúa funcionando normalmente.
+
+FUNCIONES CONSERVADAS
+- Revisar etiquetas y ordenar los resultados de mayor a menor coincidencias.
+- Agregar o bloquear etiquetas encontradas y desbloquearlas desde la sección correspondiente.
+- Reorganizar los campos personalizados.
+- Navegar por las coincidencias en Word.
+- Hacer clic en una etiqueta del documento para enfocar su campo correspondiente en el panel.
+- Pausar o reanudar el desplazamiento automático del panel.
+- Limpiar formulario y reiniciar documento con los comportamientos previamente implementados.
