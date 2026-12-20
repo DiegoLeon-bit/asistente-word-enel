@@ -222,3 +222,16 @@ footer p { margin: 5px 0; }
 .download-help { margin: 8px 1px 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
 
 /* Fin de estilos de la versión 0.13. */
+
+
+/* Versión 0.14: justificación, resaltado y descarga DOCX con nombre automático. */
+.button-justify, .button-highlight {
+  width: 100%; margin-top: 8px; border-color: #b8c6d3; background: #fff; color: var(--blue-dark);
+}
+.button-justify:hover:not(:disabled), .button-highlight:hover:not(:disabled) { background: #edf5fc; }
+.button-highlight { border-color: #e3ce69; background: #fffdf1; color: #6b5900; }
+.button-highlight:hover:not(:disabled) { background: #fff7cf; }
+.highlight-letter { display: inline-block; margin-right: 5px; color: #d8b900; font-size: 17px; line-height: 1; }
+
+/* En v0.14 la descarga queda como una sola acción DOCX. */
+.button-download { min-height: 42px; font-weight: 700; }

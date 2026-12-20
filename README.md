@@ -1,4 +1,4 @@
-# Asistente Enel para Word — Versión 0.13
+# Asistente Enel para Word — Versión 0.14
 
 Complemento de prueba (Office Add-in) para Word en la web. Permite completar los tres campos básicos y administrar campos adicionales desde el propio panel.
 
@@ -149,3 +149,17 @@ Reemplaza en la raíz del repositorio `index.html`, `taskpane.js`, `taskpane.css
 ### Actualización a la versión 0.13
 
 Reemplaza en la raíz del repositorio `index.html`, `taskpane.js`, `taskpane.css` y `README.md`; conserva la carpeta `assets` y el manifiesto que ya instalaste. No es necesario volver a cargar el manifiesto. Comprueba que las referencias CSS y JavaScript de `index.html` indiquen `v=0.13` y que el pie del panel muestre **Versión 0.13**. Después del `Commit changes`, cierra y vuelve a abrir el panel de Word o presiona `Ctrl + F5`.
+
+
+## Novedades de la versión 0.14: justificación, resaltado y descarga DOCX
+
+- Se agregó **Justificar texto**. El botón aplica alineación justificada a todos los párrafos que contienen el texto seleccionado en Word.
+- Se agregó **Resaltar / quitar resaltado**. Aplica resaltado amarillo a la selección; si toda la selección ya tiene un resaltado uniforme, lo elimina. Si la selección tiene formatos de resaltado mixtos, aplica amarillo a toda la selección.
+- Se mantiene **Aplicar / quitar cursiva** y se asigna la propiedad `italic` directamente a la fuente de la selección.
+- Se eliminó el selector de formato PDF y el campo manual para nombrar la descarga. Ahora hay un solo botón **Descargar documento Word (.docx)**.
+- El archivo descargado se nombra automáticamente `Propuesta de respuesta [Número de caso].docx`, tomando el número del campo **Número de caso**. Si está vacío, el archivo se descarga como `Propuesta de respuesta.docx`.
+- La descarga obtiene una copia comprimida del documento abierto mediante `Office.context.document.getFileAsync(Office.FileType.Compressed)`. No genera una plantilla vacía ni envía el contenido a un servidor externo.
+
+### Actualización a la versión 0.14
+
+Reemplaza en la raíz del repositorio `index.html`, `taskpane.js`, `taskpane.css` y `README.md`; conserva la carpeta `assets` y el manifiesto ya instalado. No es necesario volver a cargar el manifiesto. Comprueba que los archivos CSS y JavaScript referencien `v=0.14` y que el pie del panel muestre **Versión 0.14**. Después del `Commit changes`, cierra y vuelve a abrir el panel de Word o presiona `Ctrl + F5`.

@@ -1,4 +1,4 @@
-/* Asistente Enel para Word - versión 0.13.
+/* Asistente Enel para Word - versión 0.14.
    Los valores del caso se procesan en el complemento y se insertan en el documento.
    Las definiciones de campos personalizados se guardan localmente; los valores no se persisten. */
 
@@ -11,10 +11,10 @@
   const applyButton = $("applyButton");
   const applyFormatButton = $("applyFormatButton");
   const toggleItalicButton = $("toggleItalicButton");
+  const justifyButton = $("justifyButton");
+  const toggleHighlightButton = $("toggleHighlightButton");
   const downloadButton = $("downloadButton");
-  const downloadFileNameInput = $("downloadFileName");
-  const downloadFormatInput = $("downloadFormat");
-  const downloadHelp = $("downloadHelp");
+  const caseNumberInput = $("caseNumber");
   const fontFamilyInput = $("fontFamily");
   const fontSizeInput = $("fontSize");
   const resetButton = $("resetButton");
@@ -476,7 +476,7 @@
     return Word.run(async (context) => {
       const selection = context.document.getSelection();
       const paragraphs = selection.paragraphs;
-      paragraphs.load("items");
+      paragraphs.load("$none");
       await context.sync();
       if (!paragraphs.items.length) return null;
 
@@ -859,7 +859,7 @@
 
         // Para una selección mixta (parte normal y parte cursiva), aplica cursiva a toda la selección.
         italicEnabled = selection.font.italic !== true;
-        selection.font.set({ italic: italicEnabled });
+        selection.font.italic = italicEnabled;
         await context.sync();
       });
 
@@ -874,8 +874,82 @@
     }
   });
 
-  // Descarga el documento abierto mediante Office.Document.getFileAsync.
-  // Word en la web permite obtener DOCX comprimido, pero no PDF desde esta API.
+  // Justifica los párrafos que contienen la selección actual en Word.
+  justifyButton.addEventListener("click", async () => {
+    if (!wordAvailable) {
+      setNotice("Abre este complemento desde Word para justificar el texto.", "warning");
+      return;
+    }
+
+    justifyButton.disabled = true;
+    try {
+      await Word.run(async (context) => {
+        const selection = context.document.getSelection();
+        selection.load("text");
+        const paragraphs = selection.paragraphs;
+        paragraphs.load("$none");
+        await context.sync();
+
+        if (!selection.text || !selection.text.trim()) {
+          throw new Error("Primero selecciona el texto o coloca el cursor en el párrafo que deseas justificar.");
+        }
+        if (!paragraphs.items || paragraphs.items.length === 0) {
+          throw new Error("No se encontraron párrafos dentro de la selección.");
+        }
+
+        paragraphs.items.forEach((paragraph) => {
+          paragraph.alignment = Word.Alignment.justified;
+        });
+        await context.sync();
+      });
+      setNotice("Se justificaron los párrafos de la selección.", "success");
+    } catch (error) {
+      setNotice(error.message || "No fue posible justificar los párrafos seleccionados.", "error");
+    } finally {
+      justifyButton.disabled = !wordAvailable;
+    }
+  });
+
+  // Alterna el resaltado amarillo de la selección actual. Si toda la selección
+  // ya tiene resaltado, lo quita; si está sin resaltar o es mixta, aplica amarillo.
+  toggleHighlightButton.addEventListener("click", async () => {
+    if (!wordAvailable) {
+      setNotice("Abre este complemento desde Word para modificar el resaltado.", "warning");
+      return;
+    }
+
+    toggleHighlightButton.disabled = true;
+    let highlightEnabled = true;
+    try {
+      await Word.run(async (context) => {
+        const selection = context.document.getSelection();
+        selection.load("text");
+        selection.font.load("highlightColor");
+        await context.sync();
+
+        if (!selection.text || !selection.text.trim()) {
+          throw new Error("Primero selecciona el texto al que deseas aplicar o quitar el resaltado.");
+        }
+
+        const currentHighlight = selection.font.highlightColor;
+        const hasUniformHighlight = currentHighlight !== null && currentHighlight !== "";
+        highlightEnabled = !hasUniformHighlight;
+        selection.font.highlightColor = highlightEnabled ? "#FFFF00" : null;
+        await context.sync();
+      });
+
+      setNotice(
+        highlightEnabled ? "Resaltado amarillo aplicado al texto seleccionado." : "Se quitó el resaltado del texto seleccionado.",
+        "success"
+      );
+    } catch (error) {
+      setNotice(error.message || "No fue posible modificar el resaltado del texto seleccionado.", "error");
+    } finally {
+      toggleHighlightButton.disabled = !wordAvailable;
+    }
+  });
+
+  // Descarga una copia DOCX del documento abierto mediante Office.Document.getFileAsync.
   function officeAsyncResultToPromise(invoke, description) {
     return new Promise((resolve, reject) => {
       try {
@@ -932,14 +1006,15 @@
   }
 
   function getSafeDownloadBaseName() {
-    const entered = (downloadFileNameInput.value || "Carta-Enel").trim();
+    const caseNumber = (caseNumberInput && caseNumberInput.value ? caseNumberInput.value : "").trim();
+    const entered = "Propuesta de respuesta" + (caseNumber ? " " + caseNumber : "");
     const safe = entered
-      .replace(/\.(docx|pdf)$/i, "")
+      .replace(/\.docx$/i, "")
       .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-")
       .replace(/\s+/g, " ")
       .replace(/[. ]+$/g, "")
-      .slice(0, 80);
-    return safe || "Carta-Enel";
+      .slice(0, 120);
+    return safe || "Propuesta de respuesta";
   }
 
   function triggerBlobDownload(blob, fileName) {
@@ -954,36 +1029,9 @@
     window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
   }
 
-  function updateDownloadHelp() {
-    if (!downloadHelp || !downloadFormatInput) return;
-    const wantsPdf = downloadFormatInput.value === "pdf";
-    const isOfficeOnline = typeof Office !== "undefined" && Office.context
-      && ((Office.PlatformType && Office.context.platform === Office.PlatformType.OfficeOnline)
-        || Office.context.platform === "OfficeOnline");
-    if (wantsPdf && isOfficeOnline) {
-      downloadHelp.textContent = "Word en el navegador no permite exportar PDF desde complementos. Para obtenerlo, usa Archivo > Exportar > Descargar como PDF. La descarga Word (.docx) sí está disponible aquí.";
-    } else if (wantsPdf) {
-      downloadHelp.textContent = "Se descargará el documento actual en formato PDF.";
-    } else {
-      downloadHelp.textContent = "Se descargará una copia Word (.docx) del documento abierto, con sus cambios y formato actuales.";
-    }
-  }
-
-  downloadFormatInput.addEventListener("change", updateDownloadHelp);
-
   downloadButton.addEventListener("click", async () => {
     if (!wordAvailable || !Office.context || !Office.context.document) {
       setNotice("Abre este complemento desde un documento de Word para descargarlo.", "warning");
-      return;
-    }
-
-    const format = downloadFormatInput.value;
-    const isPdf = format === "pdf";
-    const isOfficeOnline = Office.PlatformType
-      ? Office.context.platform === Office.PlatformType.OfficeOnline
-      : Office.context.platform === "OfficeOnline";
-    if (isPdf && isOfficeOnline) {
-      setNotice("Word en el navegador no permite generar PDF directamente desde un complemento. Para descargarlo en PDF, ve a Archivo > Exportar > Descargar como PDF. Puedes elegir Word (.docx) para descargarlo directamente desde este panel.", "warning");
       return;
     }
 
@@ -991,14 +1039,11 @@
     const originalText = downloadButton.textContent;
     downloadButton.textContent = "Preparando descarga…";
     try {
-      const fileType = isPdf ? Office.FileType.Pdf : Office.FileType.Compressed;
-      const mimeType = isPdf
-        ? "application/pdf"
-        : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-      const extension = isPdf ? ".pdf" : ".docx";
-      const blob = await getCurrentDocumentBlob(fileType, mimeType);
-      triggerBlobDownload(blob, getSafeDownloadBaseName() + extension);
-      setNotice("Descarga iniciada: documento " + (isPdf ? "PDF" : "Word") + ".", "success");
+      const mimeType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+      const blob = await getCurrentDocumentBlob(Office.FileType.Compressed, mimeType);
+      const fileName = getSafeDownloadBaseName() + ".docx";
+      triggerBlobDownload(blob, fileName);
+      setNotice("Descarga iniciada: " + fileName, "success");
     } catch (error) {
       const message = error && error.message ? error.message : "No fue posible descargar el documento.";
       setNotice(message, "error");
@@ -1082,9 +1127,10 @@
         checkButton.disabled = false;
         applyButton.disabled = false;
         applyFormatButton.disabled = false;
+        justifyButton.disabled = false;
         toggleItalicButton.disabled = false;
+        toggleHighlightButton.disabled = false;
         downloadButton.disabled = false;
-        updateDownloadHelp();
         resetButton.disabled = false;
         toggleAutoScrollButton.disabled = false;
         updateAutoScrollButton();
@@ -1098,7 +1144,9 @@
   checkButton.disabled = true;
   applyButton.disabled = true;
   applyFormatButton.disabled = true;
+  justifyButton.disabled = true;
   toggleItalicButton.disabled = true;
+  toggleHighlightButton.disabled = true;
   downloadButton.disabled = true;
   toggleAutoScrollButton.disabled = true;
   updateAutoScrollButton();

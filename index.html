@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="X-UA-Compatible" content="IE=Edge">
   <title>Asistente Enel para Word</title>
-  <link rel="stylesheet" href="taskpane.css?v=0.13">
+  <link rel="stylesheet" href="taskpane.css?v=0.14">
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
-  <script defer src="taskpane.js?v=0.13"></script>
+  <script defer src="taskpane.js?v=0.14"></script>
 </head>
 <body>
   <main class="app-shell">
@@ -53,26 +53,21 @@
         </div>
       </div>
       <button id="applyFormatButton" class="button button-format" type="button" disabled>Aplicar fuente y tamaño</button>
+      <button id="justifyButton" class="button button-justify" type="button" disabled>Justificar texto</button>
       <button id="toggleItalicButton" class="button button-italic" type="button" disabled><span class="italic-letter" aria-hidden="true">I</span> Aplicar / quitar cursiva</button>
-      <p class="format-help">Primero selecciona el texto en la carta. Los botones modifican únicamente esa selección. Si seleccionas toda la carta, el formato se aplicará a todo el texto seleccionado.</p>
+      <button id="toggleHighlightButton" class="button button-highlight" type="button" disabled><span class="highlight-letter" aria-hidden="true">▰</span> Resaltar / quitar resaltado</button>
+      <p class="format-help">Primero selecciona el texto en la carta. Los botones modifican únicamente esa selección. La justificación se aplica a los párrafos que contienen el texto seleccionado.</p>
     </section>
 
     <section class="download-section" aria-labelledby="downloadHeading">
       <div class="download-heading">
         <div>
           <h2 id="downloadHeading">Descargar documento</h2>
-          <p class="download-subtitle">Descarga una copia del documento abierto, con los cambios y el formato actuales.</p>
+          <p class="download-subtitle">Descarga una copia Word del documento abierto. El nombre se genera con el número de caso del formulario.</p>
         </div>
       </div>
-      <label for="downloadFileName">Nombre del archivo</label>
-      <input id="downloadFileName" type="text" value="Carta-Enel" maxlength="80" autocomplete="off">
-      <label for="downloadFormat">Formato</label>
-      <select id="downloadFormat" class="download-format">
-        <option value="docx" selected>Word (.docx)</option>
-        <option value="pdf">PDF (.pdf)</option>
-      </select>
-      <button id="downloadButton" class="button button-download" type="button" disabled>Descargar documento</button>
-      <p id="downloadHelp" class="download-help">El archivo se genera a partir del documento abierto en Word.</p>
+      <button id="downloadButton" class="button button-download" type="button" disabled><span aria-hidden="true">↓</span> Descargar documento Word (.docx)</button>
+      <p class="download-help">Nombre: Propuesta de respuesta + número de caso.</p>
     </section>
 
     <section class="actions-section" aria-label="Acciones del documento">
@@ -131,7 +126,7 @@
 
     <footer>
       <p>Los datos del caso se procesan en el complemento y se insertan en el documento abierto. No se envían a un servidor. La configuración de campos personalizados se guarda localmente en este navegador.</p>
-      <p class="footer-version">Asistente Enel · Versión 0.13</p>
+      <p class="footer-version">Asistente Enel · Versión 0.14</p>
     </footer>
   </main>
 </body>
