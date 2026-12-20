@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="X-UA-Compatible" content="IE=Edge">
   <title>Asistente Enel para Word</title>
-  <link rel="stylesheet" href="taskpane.css?v=0.9">
+  <link rel="stylesheet" href="taskpane.css?v=0.10">
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
-  <script defer src="taskpane.js?v=0.9"></script>
+  <script defer src="taskpane.js?v=0.10"></script>
 </head>
 <body>
   <main class="app-shell">
@@ -39,6 +39,7 @@
         <h2 id="dataHeading">Datos del caso</h2>
         <button id="clearFormButton" class="button button-clear-form" type="button">Limpiar formulario</button>
       </div>
+      <p class="section-help" id="enterApplyHelp">Presiona Enter desde cualquiera de estos campos para aplicar a la carta los valores que hayas diligenciado.</p>
 
       <label for="clientName">Nombre del cliente</label>
       <input id="clientName" type="text" autocomplete="off" placeholder="Ej. Juan Carlos Pérez">
@@ -78,7 +79,7 @@
 
     <footer>
       <p>Los datos del caso se procesan en el complemento y se insertan en el documento abierto. No se envían a un servidor. La configuración de campos personalizados se guarda localmente en este navegador.</p>
-      <p class="footer-version">Asistente Enel · Versión 0.9</p>
+      <p class="footer-version">Asistente Enel · Versión 0.10</p>
     </footer>
   </main>
 </body>

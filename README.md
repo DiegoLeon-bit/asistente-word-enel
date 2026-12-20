@@ -1,4 +1,4 @@
-# Asistente Enel para Word — Versión 0.9
+# Asistente Enel para Word — Versión 0.10
 
 Complemento de prueba (Office Add-in) para Word en la web. Permite completar los tres campos básicos y administrar campos adicionales desde el propio panel.
 
@@ -100,3 +100,12 @@ Si un párrafo contiene varios marcadores, seleccionar el texto del marcador per
 ## Novedad de la versión 0.9
 
 Se agregó un botón para pausar y reanudar el desplazamiento automático del panel. Mientras esté pausado, el complemento sigue detectando la etiqueta seleccionada en Word, pero no desplaza ni cambia el foco del panel hasta el campo asociado. La pausa aplica mientras el panel permanezca abierto; al volver a abrirlo, el desplazamiento automático inicia activado.
+
+
+## Novedad de la versión 0.10: aplicar con Enter
+
+- Al presionar **Enter** desde cualquiera de los campos de datos preestablecidos o personalizados, el complemento ejecuta la misma acción de **Aplicar al documento**.
+- Se aplican únicamente los campos que tengan contenido; los campos vacíos se omiten y sus marcadores permanecen en la carta.
+- La tecla Enter no recarga el panel ni envía el formulario del navegador.
+- El atajo aplica solo a los campos de contenido del caso. Los campos para editar el nombre y la etiqueta de los campos personalizados no disparan la aplicación.
+- El botón **Aplicar al documento** continúa disponible y conserva el mismo funcionamiento.

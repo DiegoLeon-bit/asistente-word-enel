@@ -1,4 +1,4 @@
-/* Asistente Enel para Word - versión 0.9.
+/* Asistente Enel para Word - versión 0.10.
    Los valores del caso se procesan en el complemento y se insertan en el documento.
    Las definiciones de campos personalizados se guardan localmente; los valores no se persisten. */
 
@@ -781,6 +781,21 @@
       applyButton.disabled = !wordAvailable;
       checkButton.disabled = !wordAvailable;
     }
+  });
+
+  // Al presionar Enter desde un campo de datos (preestablecido o personalizado),
+  // ejecuta la misma acción del botón Aplicar al documento. Los campos de definición
+  // de etiquetas (nombre y marcador) están fuera de esta sección y no disparan la acción.
+  const dataFormSection = document.querySelector(".form-section");
+  dataFormSection.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.isComposing) return;
+
+    const target = event.target;
+    if (!target || !target.matches("#clientName, #caseNumber, #supplyNumber, .custom-value")) return;
+
+    // Evita el comportamiento predeterminado de Enter y aplica solo los campos diligenciados.
+    event.preventDefault();
+    if (!applyButton.disabled) applyButton.click();
   });
 
   function clearFormValues() {
