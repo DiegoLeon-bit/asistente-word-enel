@@ -1,4 +1,4 @@
-# Asistente Enel para Word — Versión 0.12
+# Asistente Enel para Word — Versión 0.13
 
 Complemento de prueba (Office Add-in) para Word en la web. Permite completar los tres campos básicos y administrar campos adicionales desde el propio panel.
 
@@ -135,3 +135,17 @@ Reemplaza en la raíz del repositorio los archivos `index.html`, `taskpane.js`, 
 ### Actualización a la versión 0.12
 
 Reemplaza en la raíz del repositorio `index.html`, `taskpane.js`, `taskpane.css` y `README.md`; conserva la carpeta `assets`. No es necesario volver a cargar el manifiesto. Comprueba que el pie del panel muestre **Versión 0.12** y que la sección **Formato de la carta** aparezca debajo del aviso de conexión. Si Word muestra archivos anteriores, cierra y vuelve a abrir el panel o presiona `Ctrl + F5`.
+
+
+## Novedades de la versión 0.13: cursiva y descarga del documento
+
+- Se corrigió el control de cursiva: aplicar fuente y tamaño ya no deshabilita el botón de cursiva. El botón **Aplicar / quitar cursiva** queda habilitado al terminar la operación de formato y utiliza `Word.Font.set({ italic: ... })` sobre la selección actual de Word.
+- Se agregó la sección **Descargar documento**, con un campo para el nombre del archivo, selector de formato y botón de descarga.
+- La opción **Word (.docx)** obtiene el documento actual mediante `Office.context.document.getFileAsync(Office.FileType.Compressed)` y descarga sus segmentos como un archivo DOCX, conservando el formato y el contenido del documento abierto.
+- La opción **PDF (.pdf)** descarga el PDF desde el complemento cuando se ejecuta en Word para escritorio, donde la API lo admite.
+- Limitación de Word para la web: Microsoft documenta que `getFileAsync` en Word para la web solo admite `Compressed`, no `Pdf`. Por eso, en Word Online la opción PDF muestra la ruta nativa para descargarlo: **Archivo > Exportar > Descargar como PDF**. El botón DOCX sí permite descargar directamente desde el panel.
+- Los archivos se generan a partir de una copia del documento abierto; no se envía el documento a un servidor externo.
+
+### Actualización a la versión 0.13
+
+Reemplaza en la raíz del repositorio `index.html`, `taskpane.js`, `taskpane.css` y `README.md`; conserva la carpeta `assets` y el manifiesto que ya instalaste. No es necesario volver a cargar el manifiesto. Comprueba que las referencias CSS y JavaScript de `index.html` indiquen `v=0.13` y que el pie del panel muestre **Versión 0.13**. Después del `Commit changes`, cierra y vuelve a abrir el panel de Word o presiona `Ctrl + F5`.

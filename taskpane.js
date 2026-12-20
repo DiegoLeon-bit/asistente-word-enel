@@ -1,4 +1,4 @@
-/* Asistente Enel para Word - versión 0.12.
+/* Asistente Enel para Word - versión 0.13.
    Los valores del caso se procesan en el complemento y se insertan en el documento.
    Las definiciones de campos personalizados se guardan localmente; los valores no se persisten. */
 
@@ -11,6 +11,10 @@
   const applyButton = $("applyButton");
   const applyFormatButton = $("applyFormatButton");
   const toggleItalicButton = $("toggleItalicButton");
+  const downloadButton = $("downloadButton");
+  const downloadFileNameInput = $("downloadFileName");
+  const downloadFormatInput = $("downloadFormat");
+  const downloadHelp = $("downloadHelp");
   const fontFamilyInput = $("fontFamily");
   const fontSizeInput = $("fontSize");
   const resetButton = $("resetButton");
@@ -809,7 +813,6 @@
     }
 
     applyFormatButton.disabled = true;
-  toggleItalicButton.disabled = true;
     try {
       await Word.run(async (context) => {
         const selection = context.document.getSelection();
@@ -829,6 +832,7 @@
       setNotice(error.message || "No fue posible aplicar el formato al texto seleccionado.", "error");
     } finally {
       applyFormatButton.disabled = !wordAvailable;
+      toggleItalicButton.disabled = !wordAvailable;
     }
   });
 
@@ -855,7 +859,7 @@
 
         // Para una selección mixta (parte normal y parte cursiva), aplica cursiva a toda la selección.
         italicEnabled = selection.font.italic !== true;
-        selection.font.italic = italicEnabled;
+        selection.font.set({ italic: italicEnabled });
         await context.sync();
       });
 
@@ -867,6 +871,140 @@
       setNotice(error.message || "No fue posible modificar la cursiva del texto seleccionado.", "error");
     } finally {
       toggleItalicButton.disabled = !wordAvailable;
+    }
+  });
+
+  // Descarga el documento abierto mediante Office.Document.getFileAsync.
+  // Word en la web permite obtener DOCX comprimido, pero no PDF desde esta API.
+  function officeAsyncResultToPromise(invoke, description) {
+    return new Promise((resolve, reject) => {
+      try {
+        invoke((result) => {
+          if (result && result.status === Office.AsyncResultStatus.Succeeded) {
+            resolve(result.value);
+          } else {
+            const message = result && result.error && result.error.message
+              ? result.error.message
+              : "No fue posible " + description + ".";
+            reject(new Error(message));
+          }
+        });
+      } catch (error) {
+        reject(error);
+      }
+    });
+  }
+
+  function toOfficeByteArray(data) {
+    if (data instanceof Uint8Array) return new Uint8Array(data);
+    if (data instanceof ArrayBuffer) return new Uint8Array(data.slice(0));
+    if (ArrayBuffer.isView(data)) {
+      return new Uint8Array(data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength));
+    }
+    if (Array.isArray(data)) return new Uint8Array(data);
+    throw new Error("Word devolvió un segmento de archivo en un formato no reconocido.");
+  }
+
+  async function getCurrentDocumentBlob(fileType, mimeType) {
+    const file = await officeAsyncResultToPromise(
+      (callback) => Office.context.document.getFileAsync(fileType, { sliceSize: 65536 }, callback),
+      "preparar el documento para descargar"
+    );
+
+    const parts = [];
+    try {
+      for (let index = 0; index < file.sliceCount; index += 1) {
+        const slice = await officeAsyncResultToPromise(
+          (callback) => file.getSliceAsync(index, callback),
+          "leer una parte del documento"
+        );
+        parts.push(toOfficeByteArray(slice.data));
+      }
+      if (parts.length === 0) throw new Error("El documento no contiene datos para descargar.");
+      return new Blob(parts, { type: mimeType });
+    } finally {
+      try {
+        await officeAsyncResultToPromise((callback) => file.closeAsync(callback), "cerrar el archivo temporal");
+      } catch (_) {
+        // La descarga ya puede completarse aunque Office no confirme el cierre del archivo temporal.
+      }
+    }
+  }
+
+  function getSafeDownloadBaseName() {
+    const entered = (downloadFileNameInput.value || "Carta-Enel").trim();
+    const safe = entered
+      .replace(/\.(docx|pdf)$/i, "")
+      .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-")
+      .replace(/\s+/g, " ")
+      .replace(/[. ]+$/g, "")
+      .slice(0, 80);
+    return safe || "Carta-Enel";
+  }
+
+  function triggerBlobDownload(blob, fileName) {
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = fileName;
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+  }
+
+  function updateDownloadHelp() {
+    if (!downloadHelp || !downloadFormatInput) return;
+    const wantsPdf = downloadFormatInput.value === "pdf";
+    const isOfficeOnline = typeof Office !== "undefined" && Office.context
+      && ((Office.PlatformType && Office.context.platform === Office.PlatformType.OfficeOnline)
+        || Office.context.platform === "OfficeOnline");
+    if (wantsPdf && isOfficeOnline) {
+      downloadHelp.textContent = "Word en el navegador no permite exportar PDF desde complementos. Para obtenerlo, usa Archivo > Exportar > Descargar como PDF. La descarga Word (.docx) sí está disponible aquí.";
+    } else if (wantsPdf) {
+      downloadHelp.textContent = "Se descargará el documento actual en formato PDF.";
+    } else {
+      downloadHelp.textContent = "Se descargará una copia Word (.docx) del documento abierto, con sus cambios y formato actuales.";
+    }
+  }
+
+  downloadFormatInput.addEventListener("change", updateDownloadHelp);
+
+  downloadButton.addEventListener("click", async () => {
+    if (!wordAvailable || !Office.context || !Office.context.document) {
+      setNotice("Abre este complemento desde un documento de Word para descargarlo.", "warning");
+      return;
+    }
+
+    const format = downloadFormatInput.value;
+    const isPdf = format === "pdf";
+    const isOfficeOnline = Office.PlatformType
+      ? Office.context.platform === Office.PlatformType.OfficeOnline
+      : Office.context.platform === "OfficeOnline";
+    if (isPdf && isOfficeOnline) {
+      setNotice("Word en el navegador no permite generar PDF directamente desde un complemento. Para descargarlo en PDF, ve a Archivo > Exportar > Descargar como PDF. Puedes elegir Word (.docx) para descargarlo directamente desde este panel.", "warning");
+      return;
+    }
+
+    downloadButton.disabled = true;
+    const originalText = downloadButton.textContent;
+    downloadButton.textContent = "Preparando descarga…";
+    try {
+      const fileType = isPdf ? Office.FileType.Pdf : Office.FileType.Compressed;
+      const mimeType = isPdf
+        ? "application/pdf"
+        : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+      const extension = isPdf ? ".pdf" : ".docx";
+      const blob = await getCurrentDocumentBlob(fileType, mimeType);
+      triggerBlobDownload(blob, getSafeDownloadBaseName() + extension);
+      setNotice("Descarga iniciada: documento " + (isPdf ? "PDF" : "Word") + ".", "success");
+    } catch (error) {
+      const message = error && error.message ? error.message : "No fue posible descargar el documento.";
+      setNotice(message, "error");
+    } finally {
+      downloadButton.disabled = !wordAvailable;
+      downloadButton.textContent = originalText;
     }
   });
 
@@ -945,6 +1083,8 @@
         applyButton.disabled = false;
         applyFormatButton.disabled = false;
         toggleItalicButton.disabled = false;
+        downloadButton.disabled = false;
+        updateDownloadHelp();
         resetButton.disabled = false;
         toggleAutoScrollButton.disabled = false;
         updateAutoScrollButton();
@@ -958,6 +1098,8 @@
   checkButton.disabled = true;
   applyButton.disabled = true;
   applyFormatButton.disabled = true;
+  toggleItalicButton.disabled = true;
+  downloadButton.disabled = true;
   toggleAutoScrollButton.disabled = true;
   updateAutoScrollButton();
   initialize();
