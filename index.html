@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="X-UA-Compatible" content="IE=Edge">
   <title>Asistente Enel para Word</title>
-  <link rel="stylesheet" href="taskpane.css?v=0.14">
+  <link rel="stylesheet" href="taskpane.css?v=0.15">
   <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
-  <script defer src="taskpane.js?v=0.14"></script>
+  <script defer src="taskpane.js?v=0.15"></script>
 </head>
 <body>
   <main class="app-shell">
@@ -29,7 +29,7 @@
         <div class="format-section-mark" aria-hidden="true">Aa</div>
         <div>
           <h2 id="formatHeading">Formato de la carta</h2>
-          <p class="format-subtitle">Selecciona texto en Word y aplica fuente, tamaño o cursiva.</p>
+          <p class="format-subtitle">Selecciona texto en Word y aplica fuente, tamaño, cursiva, justificación, interlineado o resaltado.</p>
         </div>
       </div>
       <div class="format-controls">
@@ -54,9 +54,11 @@
       </div>
       <button id="applyFormatButton" class="button button-format" type="button" disabled>Aplicar fuente y tamaño</button>
       <button id="justifyButton" class="button button-justify" type="button" disabled>Justificar texto</button>
+      <button id="lineSpacingButton" class="button button-line-spacing" type="button" disabled>Interlineado 1,0</button>
       <button id="toggleItalicButton" class="button button-italic" type="button" disabled><span class="italic-letter" aria-hidden="true">I</span> Aplicar / quitar cursiva</button>
-      <button id="toggleHighlightButton" class="button button-highlight" type="button" disabled><span class="highlight-letter" aria-hidden="true">▰</span> Resaltar / quitar resaltado</button>
-      <p class="format-help">Primero selecciona el texto en la carta. Los botones modifican únicamente esa selección. La justificación se aplica a los párrafos que contienen el texto seleccionado.</p>
+      <button id="applyHighlightButton" class="button button-highlight" type="button" disabled><span class="highlight-letter" aria-hidden="true">▰</span> Resaltar en amarillo</button>
+      <button id="removeHighlightButton" class="button button-remove-highlight" type="button" disabled>Quitar resaltado</button>
+      <p class="format-help">Primero selecciona el texto en la carta. Los botones modifican únicamente esa selección. La justificación y el interlineado se aplican a los párrafos que contienen el texto seleccionado. El resaltado amarillo y su eliminación son acciones independientes.</p>
     </section>
 
     <section class="download-section" aria-labelledby="downloadHeading">
@@ -126,7 +128,7 @@
 
     <footer>
       <p>Los datos del caso se procesan en el complemento y se insertan en el documento abierto. No se envían a un servidor. La configuración de campos personalizados se guarda localmente en este navegador.</p>
-      <p class="footer-version">Asistente Enel · Versión 0.14</p>
+      <p class="footer-version">Asistente Enel · Versión 0.15</p>
     </footer>
   </main>
 </body>

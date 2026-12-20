@@ -1,4 +1,4 @@
-/* Asistente Enel para Word - versión 0.14.
+/* Asistente Enel para Word - versión 0.15.
    Los valores del caso se procesan en el complemento y se insertan en el documento.
    Las definiciones de campos personalizados se guardan localmente; los valores no se persisten. */
 
@@ -12,7 +12,9 @@
   const applyFormatButton = $("applyFormatButton");
   const toggleItalicButton = $("toggleItalicButton");
   const justifyButton = $("justifyButton");
-  const toggleHighlightButton = $("toggleHighlightButton");
+  const lineSpacingButton = $("lineSpacingButton");
+  const applyHighlightButton = $("applyHighlightButton");
+  const removeHighlightButton = $("removeHighlightButton");
   const downloadButton = $("downloadButton");
   const caseNumberInput = $("caseNumber");
   const fontFamilyInput = $("fontFamily");
@@ -910,43 +912,91 @@
     }
   });
 
-  // Alterna el resaltado amarillo de la selección actual. Si toda la selección
-  // ya tiene resaltado, lo quita; si está sin resaltar o es mixta, aplica amarillo.
-  toggleHighlightButton.addEventListener("click", async () => {
+  // Aplica interlineado sencillo (1,0) a los párrafos que contienen la selección.
+  // En Word.Paragraph, lineSpacing se expresa en puntos y el valor de la interfaz
+  // se obtiene dividiendo entre 12; por eso 12 puntos representa 1,0.
+  lineSpacingButton.addEventListener("click", async () => {
+    if (!wordAvailable) {
+      setNotice("Abre este complemento desde Word para modificar el interlineado.", "warning");
+      return;
+    }
+
+    lineSpacingButton.disabled = true;
+    try {
+      await Word.run(async (context) => {
+        const selection = context.document.getSelection();
+        selection.load("text");
+        const paragraphs = selection.paragraphs;
+        paragraphs.load("$none");
+        await context.sync();
+
+        if (!selection.text || !selection.text.trim()) {
+          throw new Error("Primero selecciona el texto cuyos párrafos deseas dejar con interlineado 1,0.");
+        }
+        if (!paragraphs.items || paragraphs.items.length === 0) {
+          throw new Error("No se encontraron párrafos dentro de la selección.");
+        }
+
+        paragraphs.items.forEach((paragraph) => {
+          paragraph.lineSpacing = 12;
+        });
+        await context.sync();
+      });
+      setNotice("Interlineado sencillo (1,0) aplicado a los párrafos seleccionados.", "success");
+    } catch (error) {
+      setNotice(error.message || "No fue posible aplicar el interlineado 1,0.", "error");
+    } finally {
+      lineSpacingButton.disabled = !wordAvailable;
+    }
+  });
+
+  // Acciones independientes de resaltado. La segunda siempre quita el color,
+  // incluso si la selección contiene una mezcla de texto resaltado y sin resaltar.
+  async function setSelectionHighlight(color, successMessage, errorMessage, button) {
     if (!wordAvailable) {
       setNotice("Abre este complemento desde Word para modificar el resaltado.", "warning");
       return;
     }
 
-    toggleHighlightButton.disabled = true;
-    let highlightEnabled = true;
+    button.disabled = true;
     try {
       await Word.run(async (context) => {
         const selection = context.document.getSelection();
         selection.load("text");
-        selection.font.load("highlightColor");
         await context.sync();
 
         if (!selection.text || !selection.text.trim()) {
-          throw new Error("Primero selecciona el texto al que deseas aplicar o quitar el resaltado.");
+          throw new Error("Primero selecciona el texto al que deseas aplicar esta acción de resaltado.");
         }
 
-        const currentHighlight = selection.font.highlightColor;
-        const hasUniformHighlight = currentHighlight !== null && currentHighlight !== "";
-        highlightEnabled = !hasUniformHighlight;
-        selection.font.highlightColor = highlightEnabled ? "#FFFF00" : null;
+        // Word.Font.highlightColor acepta '#RRGGBB' para aplicar un color y null para quitarlo.
+        selection.font.highlightColor = color;
         await context.sync();
       });
-
-      setNotice(
-        highlightEnabled ? "Resaltado amarillo aplicado al texto seleccionado." : "Se quitó el resaltado del texto seleccionado.",
-        "success"
-      );
+      setNotice(successMessage, "success");
     } catch (error) {
-      setNotice(error.message || "No fue posible modificar el resaltado del texto seleccionado.", "error");
+      setNotice(error.message || errorMessage, "error");
     } finally {
-      toggleHighlightButton.disabled = !wordAvailable;
+      button.disabled = !wordAvailable;
     }
+  }
+
+  applyHighlightButton.addEventListener("click", () => {
+    setSelectionHighlight(
+      "#FFFF00",
+      "Resaltado amarillo aplicado al texto seleccionado.",
+      "No fue posible aplicar el resaltado amarillo.",
+      applyHighlightButton
+    );
+  });
+
+  removeHighlightButton.addEventListener("click", () => {
+    setSelectionHighlight(
+      null,
+      "Se quitó el resaltado del texto seleccionado.",
+      "No fue posible quitar el resaltado del texto seleccionado.",
+      removeHighlightButton
+    );
   });
 
   // Descarga una copia DOCX del documento abierto mediante Office.Document.getFileAsync.
@@ -1128,8 +1178,10 @@
         applyButton.disabled = false;
         applyFormatButton.disabled = false;
         justifyButton.disabled = false;
+        lineSpacingButton.disabled = false;
         toggleItalicButton.disabled = false;
-        toggleHighlightButton.disabled = false;
+        applyHighlightButton.disabled = false;
+        removeHighlightButton.disabled = false;
         downloadButton.disabled = false;
         resetButton.disabled = false;
         toggleAutoScrollButton.disabled = false;
@@ -1145,8 +1197,10 @@
   applyButton.disabled = true;
   applyFormatButton.disabled = true;
   justifyButton.disabled = true;
+  lineSpacingButton.disabled = true;
   toggleItalicButton.disabled = true;
-  toggleHighlightButton.disabled = true;
+  applyHighlightButton.disabled = true;
+  removeHighlightButton.disabled = true;
   downloadButton.disabled = true;
   toggleAutoScrollButton.disabled = true;
   updateAutoScrollButton();

@@ -224,13 +224,15 @@ footer p { margin: 5px 0; }
 /* Fin de estilos de la versión 0.13. */
 
 
-/* Versión 0.14: justificación, resaltado y descarga DOCX con nombre automático. */
-.button-justify, .button-highlight {
+/* Versión 0.15: interlineado sencillo y acciones separadas de resaltado. */
+.button-justify, .button-line-spacing, .button-highlight, .button-remove-highlight {
   width: 100%; margin-top: 8px; border-color: #b8c6d3; background: #fff; color: var(--blue-dark);
 }
-.button-justify:hover:not(:disabled), .button-highlight:hover:not(:disabled) { background: #edf5fc; }
+.button-justify:hover:not(:disabled), .button-line-spacing:hover:not(:disabled), .button-remove-highlight:hover:not(:disabled) { background: #edf5fc; }
+.button-line-spacing { border-color: #b8c6d3; background: #f7f9fc; }
 .button-highlight { border-color: #e3ce69; background: #fffdf1; color: #6b5900; }
 .button-highlight:hover:not(:disabled) { background: #fff7cf; }
+.button-remove-highlight { border-color: #c8ced6; background: #fff; color: #4e5965; }
 .highlight-letter { display: inline-block; margin-right: 5px; color: #d8b900; font-size: 17px; line-height: 1; }
 
 /* En v0.14 la descarga queda como una sola acción DOCX. */

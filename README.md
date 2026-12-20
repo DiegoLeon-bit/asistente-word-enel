@@ -1,4 +1,4 @@
-# Asistente Enel para Word — Versión 0.14
+# Asistente Enel para Word — Versión 0.15
 
 Complemento de prueba (Office Add-in) para Word en la web. Permite completar los tres campos básicos y administrar campos adicionales desde el propio panel.
 
@@ -163,3 +163,14 @@ Reemplaza en la raíz del repositorio `index.html`, `taskpane.js`, `taskpane.css
 ### Actualización a la versión 0.14
 
 Reemplaza en la raíz del repositorio `index.html`, `taskpane.js`, `taskpane.css` y `README.md`; conserva la carpeta `assets` y el manifiesto ya instalado. No es necesario volver a cargar el manifiesto. Comprueba que los archivos CSS y JavaScript referencien `v=0.14` y que el pie del panel muestre **Versión 0.14**. Después del `Commit changes`, cierra y vuelve a abrir el panel de Word o presiona `Ctrl + F5`.
+
+
+## Novedades de la versión 0.15: interlineado 1,0 y resaltado independiente
+
+- Se agregó el botón **Interlineado 1,0**. Actúa sobre los párrafos que contienen el texto seleccionado en Word. La API de `Word.Paragraph.lineSpacing` expresa el interlineado en puntos; el valor de 12 puntos corresponde a 1,0 en la interfaz de Word.
+- El antiguo botón combinado de resaltado se separó en dos acciones independientes: **Resaltar en amarillo** y **Quitar resaltado**.
+- **Quitar resaltado** establece `Word.Font.highlightColor` en `null`, por lo que elimina el color de resaltado de toda la selección, incluso cuando la selección contiene tramos con resaltado mixto. No cambia el sombreado de párrafo ni el color de fuente.
+
+### Actualización a la versión 0.15
+
+Reemplaza en la raíz de `asistente-word-enel` los archivos `index.html`, `taskpane.js`, `taskpane.css` y `README.md`. Conserva la carpeta `assets` y el manifiesto que ya tienes instalado. No necesitas cargar otro manifiesto. Comprueba que las referencias CSS y JavaScript de `index.html` indiquen `v=0.15` y que el pie del panel muestre **Versión 0.15**. Después de `Commit changes`, actualiza Word con `Ctrl + F5` o cierra y vuelve a abrir el panel.
