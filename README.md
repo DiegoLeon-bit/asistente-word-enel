@@ -1,8 +1,14 @@
-# Asistente Enel para Word — Versión 0.15
+# Asistente Enel para Word — Versión 0.16
 
 Complemento de prueba (Office Add-in) para Word en la web. Permite completar los tres campos básicos y administrar campos adicionales desde el propio panel.
 
 ## Qué incluye esta versión
+
+- Navegación más precisa desde un marcador en Word hasta su input: compara la posición de la selección con los rangos de los marcadores, incluso cuando hay varias etiquetas en el mismo párrafo.
+- Atajo `Ctrl + Alt + Shift + P` para pausar o reanudar el desplazamiento automático cuando el foco está dentro del panel; el botón también se conserva.
+- Botón de descarga del documento Word resaltado en verde.
+- Los campos preestablecidos se enlazan por sus marcadores exactos: `{{NOMBRE_CLIENTE}}` → Nombre del cliente, `{{NUMERO_CASO}}` → Número de caso y `{{SUMINISTRO}}` → Número de suministro. Los nombres visibles de los inputs no tienen que escribirse como etiquetas en el documento.
+- Atajo `Ctrl + Alt + Shift + P`: alterna pausa/reanudación del desplazamiento automático cuando el foco está dentro del panel. También se conserva el botón visible.
 
 - Campos básicos: `{{NOMBRE_CLIENTE}}`, `{{NUMERO_CASO}}` y `{{SUMINISTRO}}`.
 - Botón **+ Agregar** para crear campos personalizados sin editar JavaScript.

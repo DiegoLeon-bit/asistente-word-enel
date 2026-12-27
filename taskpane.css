@@ -224,7 +224,7 @@ footer p { margin: 5px 0; }
 /* Fin de estilos de la versión 0.13. */
 
 
-/* Versión 0.15: interlineado sencillo y acciones separadas de resaltado. */
+/* Controles de interlineado sencillo y acciones separadas de resaltado. */
 .button-justify, .button-line-spacing, .button-highlight, .button-remove-highlight {
   width: 100%; margin-top: 8px; border-color: #b8c6d3; background: #fff; color: var(--blue-dark);
 }
@@ -235,5 +235,34 @@ footer p { margin: 5px 0; }
 .button-remove-highlight { border-color: #c8ced6; background: #fff; color: #4e5965; }
 .highlight-letter { display: inline-block; margin-right: 5px; color: #d8b900; font-size: 17px; line-height: 1; }
 
-/* En v0.14 la descarga queda como una sola acción DOCX. */
-.button-download { min-height: 42px; font-weight: 700; }
+/* Descarga DOCX destacada en verde. */
+.button-download {
+  min-height: 42px;
+  font-weight: 700;
+  border-color: #137441;
+  background: #16814a;
+  color: #fff;
+}
+.button-download:hover:not(:disabled) {
+  border-color: #0f6235;
+  background: #116b3d;
+  color: #fff;
+}
+.button-download:focus-visible { outline: 2px solid #16814a; outline-offset: 2px; }
+
+.scroll-shortcut-help {
+  margin: 6px 2px 2px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.scroll-shortcut-help kbd {
+  display: inline-block;
+  padding: 1px 4px;
+  border: 1px solid #ccd3dc;
+  border-radius: 4px;
+  background: #f7f9fb;
+  color: #354052;
+  font: inherit;
+  font-size: 10px;
+}

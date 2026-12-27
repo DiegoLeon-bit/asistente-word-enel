@@ -1,4 +1,4 @@
-/* Asistente Enel para Word - versión 0.15.
+/* Asistente Enel para Word - versión 0.16.
    Los valores del caso se procesan en el complemento y se insertan en el documento.
    Las definiciones de campos personalizados se guardan localmente; los valores no se persisten. */
 
@@ -136,16 +136,28 @@
       : "Reanudar el movimiento automático del panel al seleccionar etiquetas en Word";
   }
 
-  toggleAutoScrollButton.addEventListener("click", () => {
+  function toggleAutoScroll(source) {
     autoScrollEnabled = !autoScrollEnabled;
     updateAutoScrollButton();
+    const method = source === "shortcut" ? " mediante el atajo de teclado" : "";
     setNotice(
       autoScrollEnabled
-        ? "Desplazamiento automático reanudado. Al seleccionar una etiqueta, el panel irá a su campo."
-        : "Desplazamiento automático pausado. Las etiquetas seguirán detectándose, pero el panel no se moverá.",
+        ? "Desplazamiento automático reanudado" + method + ". Al seleccionar una etiqueta, el panel irá a su campo."
+        : "Desplazamiento automático pausado" + method + ". Las etiquetas seguirán detectándose, pero el panel no se moverá.",
       autoScrollEnabled ? "success" : "warning"
     );
-  });
+  }
+
+  toggleAutoScrollButton.addEventListener("click", () => toggleAutoScroll("button"));
+
+  // Atajo disponible cuando el foco está dentro del panel del complemento.
+  // Ctrl + Alt + Shift + P permite pausar/reanudar sin pulsar el botón.
+  window.addEventListener("keydown", (event) => {
+    if (event.repeat || event.code !== "KeyP" || !event.ctrlKey || !event.altKey || !event.shiftKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    toggleAutoScroll("shortcut");
+  }, true);
 
   function createCustomField(label, token) {
     return { id: makeId(), label: label || "", token: token || "", value: "" };
@@ -474,6 +486,42 @@
     return null;
   }
 
+  async function findTokenAtCurrentSelection(tokens) {
+    if (!tokens || tokens.length === 0) return null;
+
+    return Word.run(async (context) => {
+      const selection = context.document.getSelection();
+      const body = context.document.body;
+      const searches = tokens.map((token) => {
+        const matches = body.search(token, { matchCase: true, matchWildcards: false });
+        matches.load("items");
+        return { token, matches };
+      });
+
+      await context.sync();
+
+      // Compara la posición actual del cursor/selección con el rango real de cada
+      // etiqueta. Así se distingue cuál marcador se pulsó incluso si el párrafo
+      // contiene varias etiquetas, sin depender del nombre HTML del input.
+      const comparisons = [];
+      searches.forEach(({ token, matches }) => {
+        matches.items.forEach((matchRange) => {
+          comparisons.push({
+            token,
+            relation: selection.compareLocationWith(matchRange)
+          });
+        });
+      });
+
+      if (comparisons.length === 0) return null;
+      await context.sync();
+
+      const insideRelations = new Set(["Inside", "InsideStart", "InsideEnd", "Equal"]);
+      const hits = comparisons.filter((item) => insideRelations.has(item.relation.value));
+      return hits.length === 1 ? hits[0].token : null;
+    });
+  }
+
   async function findTokenInCurrentParagraph(tokens) {
     return Word.run(async (context) => {
       const selection = context.document.getSelection();
@@ -487,8 +535,8 @@
 
       const paragraphText = paragraphs.items.map((paragraph) => paragraph.text || "").join("\n");
       const matches = tokens.filter((token) => paragraphText.includes(token));
-      // Al hacer clic con el cursor (sin seleccionar texto), se puede identificar
-      // sin ambigüedad cuando el párrafo contiene un solo marcador del formulario.
+      // Respaldo para párrafos que contienen una sola etiqueta. Si hay varias,
+      // findTokenAtCurrentSelection intenta identificar la seleccionada por posición.
       return matches.length === 1 ? matches[0] : null;
     });
   }
@@ -502,6 +550,14 @@
 
       const selectedText = await readCurrentSelectedText();
       let token = matchTokenInSelectedText(selectedText, tokens);
+      if (!token) {
+        try {
+          token = await findTokenAtCurrentSelection(tokens);
+        } catch (_) {
+          // Algunas versiones de Word no exponen todas las comparaciones de rango.
+          // En ese caso se mantiene el método de respaldo por párrafo.
+        }
+      }
       if (!token) token = await findTokenInCurrentParagraph(tokens);
       if (token) focusFormInputForToken(token);
     } catch (_) {
